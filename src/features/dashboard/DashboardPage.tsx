@@ -107,7 +107,7 @@ export function DashboardPage() {
             <Kpi label="Diserahkan bulan ini" value={stats.deliveredThisMonth} icon={CheckCircle2} to="/customers?status=delivered" accent />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
             <Card className="overflow-hidden lg:col-span-3">
               <CardHeader
                 title="Follow-up hari ini"

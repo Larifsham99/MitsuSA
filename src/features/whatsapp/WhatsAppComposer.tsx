@@ -131,7 +131,7 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
         </>
       }>
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectField label="Template" value={templateId} onChange={(e) => setTemplateId(e.target.value)}
             hint={templates && templates.length === 0 ? 'Tiada template – tambah di Template WhatsApp' : undefined}>
             {grouped.map((g) => (

@@ -100,7 +100,7 @@ export function ApplicationDialog({ open, onClose, customerId, application }: { 
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} size="lg" title={application ? 'Edit Permohonan' : 'Permohonan Loan Baharu'}
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="app-form" loading={saving}>Simpan</Button></>}>
-      <form id="app-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form id="app-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
         {!customerId && !application && (
           <div className="sm:col-span-2">
             <SelectField label="Pelanggan" value={cid} onChange={(e) => { setCid(e.target.value); setScenarioId(''); setError(undefined); }}>
@@ -195,7 +195,7 @@ export function StatusDialog({ application, target, onClose }: { application: Lo
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="status-form" loading={saving}>Sahkan</Button></>}>
       <form id="status-form" onSubmit={submit} className="space-y-4" noValidate>
         {target === 'approved' && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <MoneyField label="Jumlah diluluskan (RM)" required value={amount} onChange={setAmount} />
             <PercentField label="Kadar diluluskan (%)" required value={rate} onChange={setRate} />
             <SelectField label="Kaedah" value={rateType} onChange={(e) => setRateType(e.target.value as RateType)}>

@@ -128,7 +128,7 @@ export function VariantDialog({ open, onClose, modelId, variant }: { open: boole
       size="lg"
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="variant-form" loading={saving}>Simpan</Button></>}
     >
-      <form id="variant-form" onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form id="variant-form" onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
         <div className="sm:col-span-2"><TextField label="Nama varian" required placeholder="cth: 2.4 Athlete 4WD AT" value={f.name} onChange={(e) => { set('name', e.target.value); setError(undefined); }} error={error} /></div>
         <TextField label="Transmisi" placeholder="AT / MT / CVT" value={f.transmission} onChange={(e) => set('transmission', e.target.value)} />
         <TextField label="Bahan api" placeholder="Petrol / Diesel / PHEV" value={f.fuel} onChange={(e) => set('fuel', e.target.value)} />

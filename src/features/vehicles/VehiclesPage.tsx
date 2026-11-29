@@ -5,6 +5,7 @@ import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
 import { formatRM } from '@/core/money';
 import { Badge, Button, Card, EmptyState, ListSkeleton, PageHeader, SelectField } from '@/components/ui';
 import { useSettings } from '@/features/settings/useSettings';
+import { LoadCatalogButton } from '@/features/demo/SampleDataButtons';
 import { ModelDialog } from './dialogs';
 import { useCatalog } from './hooks';
 import { REGION_LABELS } from './vehicleLabels';
@@ -29,7 +30,7 @@ export function VehiclesPage() {
             icon={Car}
             title="Katalog masih kosong"
             description="Tambah model, kemudian varian dan harga OTR mengikut senarai harga terkini pengedar anda."
-            action={<Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>Tambah model</Button>}
+            action={<div className="flex flex-col items-center gap-2"><Button icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>Tambah model</Button><LoadCatalogButton /></div>}
           />
         </Card>
       ) : (
@@ -39,7 +40,7 @@ export function VehiclesPage() {
               {PRICE_REGIONS.map((r) => <option key={r} value={r}>{REGION_LABELS[r]}</option>)}
             </SelectField>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {catalog.models.map((m) => {
               const variants = catalog.variants.filter((v) => v.modelId === m.id);
               const prices = variants

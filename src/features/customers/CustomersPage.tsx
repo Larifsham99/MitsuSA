@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CUSTOMER_STATUSES, type CustomerStatus } from '@/core/db/types';
 import { Card, EmptyState, ErrorState, LinkButton, ListSkeleton, PageHeader, cn } from '@/components/ui';
 import { useCatalog } from '@/features/vehicles/hooks';
+import { DemoCustomerButton } from '@/features/demo/SampleDataButtons';
 import { CUSTOMER_STATUS_LABELS } from './customerLabels';
 import { filterCustomers, type CustomerFilter } from './customerSearch';
 import { CustomerRow } from './components';
@@ -100,7 +101,7 @@ export function CustomersPage() {
             icon={Users}
             title="Belum ada pelanggan"
             description="Tambah lead pertama anda. Data disimpan dan dienkrip dalam peranti ini."
-            action={<LinkButton to="/customers/new" icon={<Plus className="size-4" />}>Tambah pelanggan</LinkButton>}
+            action={<div className="flex flex-col items-center gap-2"><LinkButton to="/customers/new" icon={<Plus className="size-4" />}>Tambah pelanggan</LinkButton><DemoCustomerButton /></div>}
           />
         </Card>
       ) : filtered.length === 0 ? (

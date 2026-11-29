@@ -23,7 +23,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <Card className="p-4 sm:p-5">
       <h2 className="mb-4 text-sm font-semibold text-navy-900">{title}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
     </Card>
   );
 }

@@ -21,7 +21,7 @@ export function ReverseTab({ state: s, update, opts, onUse }: { state: LoanFormS
   }, [budget, s.ratePct, s.rateType, s.tenureMonths, net, opts]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card className="space-y-4 p-4 sm:p-5">
         <MoneyField label="Bajet ansuran bulanan (RM)" name="budget" required value={budget} onChange={setBudget} />
         <MoneyField label="Harga OTR (pilihan, RM)" value={s.priceSen} onChange={(v) => update({ priceSen: v })} hint="Untuk kira deposit yang diperlukan" />

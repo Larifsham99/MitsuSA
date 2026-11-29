@@ -137,7 +137,7 @@ export function CustomerDetailPage() {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <SelectField
             label="Status jualan"
@@ -152,14 +152,14 @@ export function CustomerDetailPage() {
         <CustomerFollowUpCard customer={customer} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ScenarioCard customerId={customer.id} />
         <CustomerApplicationsCard customerId={customer.id} />
       </div>
       <DocumentsCard customerId={customer.id} />
       <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader title="Maklumat" />
           <dl className="divide-y divide-slate-100 px-4 pb-2">

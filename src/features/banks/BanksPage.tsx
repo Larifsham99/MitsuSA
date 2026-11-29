@@ -88,7 +88,7 @@ function RateDialog({ open, onClose, bankId, rate }: { open: boolean; onClose: (
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} size="lg" title={rate ? 'Edit Kadar' : 'Kadar Baharu'}
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="rate-form" loading={saving}>Simpan</Button></>}>
-      <form id="rate-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form id="rate-form" onSubmit={submit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
         <TextField label="Label" required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="cth: Standard, Kakitangan Kerajaan" />
         <SelectField label="Kaedah" value={rateType} onChange={(e) => setRateType(e.target.value as RateType)}>
           <option value="flat">{RATE_TYPE_LABELS.flat}</option><option value="reducing">{RATE_TYPE_LABELS.reducing}</option>

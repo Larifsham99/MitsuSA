@@ -66,7 +66,7 @@ export function LoanInputs({ state: s, update, catalog, errors, showRate = true,
 
   return (
     <Card className="space-y-4 p-4 sm:p-5">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SelectField label="Model" value={s.modelId} onChange={(e) => update({ modelId: e.target.value, variantId: '' })}>
           <option value="">— Manual —</option>
           {catalog?.models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -86,7 +86,7 @@ export function LoanInputs({ state: s, update, catalog, errors, showRate = true,
         <p className="text-xs text-amber-700">Varian ini belum ada harga untuk {REGION_LABELS[s.region]}. Masukkan harga secara manual.</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <MoneyField label="Harga OTR (RM)" name="price" required value={s.priceSen} onChange={(v) => update({ priceSen: v })} error={errors.priceSen} />
         <MoneyField label="Diskaun / rebat (RM)" name="discount" value={s.discountSen} onChange={(v) => update({ discountSen: v })} error={errors.discountSen} />
       </div>
@@ -110,7 +110,7 @@ export function LoanInputs({ state: s, update, catalog, errors, showRate = true,
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <SelectField label="Tempoh" name="tenure" value={s.tenureMonths} onChange={(e) => update({ tenureMonths: Number(e.target.value) })} error={errors.tenureMonths}>
           {TENURE_OPTIONS.map((m) => <option key={m} value={m}>{m / 12} tahun ({m} bulan)</option>)}
         </SelectField>
@@ -132,7 +132,7 @@ export function LoanInputs({ state: s, update, catalog, errors, showRate = true,
               options={[{ value: 'flat', label: RATE_TYPE_LABELS.flat }, { value: 'reducing', label: 'Reducing' }]}
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <PercentField label={`Kadar ${s.rateType === 'flat' ? 'flat' : 'reducing'} (% setahun)`} name="rate" required value={s.ratePct} onChange={(v) => update({ ratePct: v, bankRateId: '' })} error={errors.ratePct} />
             {bankRateOptions.length > 0 && (
               <SelectField

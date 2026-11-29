@@ -54,7 +54,7 @@ function TemplateDialog({ open, onClose, template }: { open: boolean; onClose: (
     <Dialog open={open} onClose={onClose} dismissable={!saving} size="lg" title={template ? 'Edit Template' : 'Template Baharu'}
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="tpl-form" loading={saving}>Simpan</Button></>}>
       <form id="tpl-form" onSubmit={submit} className="space-y-4" noValidate>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Nama template" required value={name} onChange={(e) => { setName(e.target.value); setError(undefined); }} />
           <SelectField label="Kategori" value={category} onChange={(e) => setCategory(e.target.value as TemplateCategory)}>
             {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c}>{TEMPLATE_CATEGORY_LABELS[c]}</option>)}

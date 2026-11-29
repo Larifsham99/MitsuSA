@@ -1,4 +1,4 @@
-import { Calculator, DatabaseBackup, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Calculator, DatabaseBackup, Sparkles, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
@@ -11,6 +11,8 @@ import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
 import { ListEditor } from './ListEditor';
 import { DocumentSettings } from './DocumentSettings';
 import { BackupSection } from '@/features/backup/BackupCard';
+import { DemoCustomerButton, LoadCatalogButton } from '@/features/demo/SampleDataButtons';
+import { SAMPLE_PRICE_NOTE } from '@/features/demo/sampleData';
 import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
 import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
 import { useSettings } from './useSettings';
@@ -107,7 +109,7 @@ export function SettingsPage() {
       <PageHeader title="Tetapan" />
 
       <Section title="Profil Sales Advisor" icon={<ShieldCheck className="size-4" />} description="Digunakan dalam sebut harga dan template mesej">
-        <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={saveProfile} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Nama" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
           <TextField label="No. telefon" type="tel" value={profile.phone} onChange={(e) => { setProfile({ ...profile, phone: e.target.value }); setProfileError(undefined); }} error={profileError} />
           <TextField label="Pengedar / dealer" value={profile.dealer} onChange={(e) => setProfile({ ...profile, dealer: e.target.value })} />
@@ -129,7 +131,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Kewangan & loan" icon={<Calculator className="size-4" />} description="Nilai lalai kalkulator">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectField label="Pembundaran ansuran" value={settings.finance.rounding} onChange={(e) => save('finance', { ...settings.finance, rounding: e.target.value as RoundingMode })}
             hint="Bayaran terakhir dilaraskan supaya jumlah tepat">
             <option value="nearest">Sen terdekat</option>
@@ -207,6 +209,17 @@ export function SettingsPage() {
             </Button>
           )}
           <p className="text-xs text-slate-500">Data (termasuk dokumen) disimpan dalam peranti ini sahaja – buat backup secara berkala.</p>
+        </div>
+      </Section>
+
+      <Section title="Data contoh" icon={<Sparkles className="size-4" />} description="Untuk mula pantas atau mencuba aplikasi">
+        <div className="space-y-3 text-sm">
+          <p className="text-slate-600">
+            Katalog: Xforce (2 varian), Xpander (2), Triton (6) dengan harga OTR Semenanjung tanpa insurans.
+            <span className="block text-xs text-slate-500">{SAMPLE_PRICE_NOTE}. Model/varian yang sudah ada tidak akan diubah.</span>
+          </p>
+          <div className="flex flex-wrap gap-2"><LoadCatalogButton /><DemoCustomerButton /></div>
+          <p className="text-xs text-slate-500">Pelanggan demo bertanda <b>#demo</b> dan boleh dipadam seperti biasa.</p>
         </div>
       </Section>
 

@@ -77,11 +77,11 @@ export function AnalyticsPage() {
             <Kpi label="Kadar penutupan" value={pct(a.totals.closeRate)} hint="Dijual ÷ (dijual + tidak jadi)" />
             <Kpi label="Kadar lulus loan" value={pct(totalDecided ? totalApproved / totalDecided : null)} hint={`${totalApproved}/${totalDecided} keputusan`} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <ChartCard title="Unit dijual sebulan" subtitle="Ikut bulan penyerahan" data={toCols('sold')} unit="unit" />
             <ChartCard title="Lead baharu sebulan" data={toCols('leads')} unit="lead" />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader title="Jualan ikut model" />
               <div className="px-4 pb-4">

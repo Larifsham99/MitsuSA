@@ -23,7 +23,7 @@ export function CompareTab({ state: s, update, catalog, opts, onUse }: { state: 
   const best = rows.find((r) => r.issues.length === 0 && r.result);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <LoanInputs state={s} update={update} catalog={catalog} errors={ready ? {} : errors} showRate={false} showCondition />
       <div>
         {!banks ? (
