@@ -1,8 +1,9 @@
-import { BarChart3, Building2, Car, ChevronRight, FileCheck2, FileText, Settings, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Building2, GraduationCap, Car, ChevronRight, FileCheck2, FileText, Settings, Wallet, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, PageHeader } from '@/components/ui';
 
 const ITEMS: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
+  { to: '/guide', label: 'Panduan', desc: 'Tutorial langkah demi langkah', icon: GraduationCap },
   { to: '/applications', label: 'Loan Tracker', desc: 'Status permohonan & dokumen', icon: FileCheck2 },
   { to: '/analytics', label: 'Analitik', desc: 'Jualan, sumber lead, kelulusan bank', icon: BarChart3 },
   { to: '/commissions', label: 'Komisen', desc: 'Komisen per unit & status bayaran', icon: Wallet },

@@ -1,4 +1,4 @@
-import { BarChart3, Building2, Calculator, CalendarCheck, Car, FileCheck2, FileText, LayoutDashboard, Wallet, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Building2, GraduationCap, Calculator, CalendarCheck, Car, FileCheck2, FileText, LayoutDashboard, Wallet, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { templateRepo } from '@/features/whatsapp/templateRepo';
 import { Suspense } from 'react';
@@ -24,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/templates', label: 'Template WhatsApp', icon: FileText },
   { to: '/banks', label: 'Bank & kadar', icon: Building2 },
   { to: '/settings', label: 'Tetapan', icon: Settings },
+  { to: '/guide', label: 'Panduan', icon: GraduationCap },
 ];
 
 /** Mobile bottom bar: the daily essentials; the rest lives under "Lagi". */

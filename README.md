@@ -105,6 +105,9 @@ src/
 Restore 0.9s · buka kunci + dashboard 0.9s · senarai pelanggan 1.4s · carian 0.3s · analitik 0.8s.
 
 ## Panduan ringkas penggunaan harian
+
+> Panduan penuh langkah demi langkah ada **di dalam app**: Lagi → Panduan (11 bab, dengan butang terus ke setiap skrin dan penjejak kemajuan).
+
 1. **Pagi**: buka *Follow-up* → selesaikan yang tertunggak (Call / WhatsApp / Selesai).
 2. **Lead baharu**: *Pelanggan → Tambah* → jadualkan follow-up.
 3. **Pelanggan minta harga**: *Kira loan* dari profil pelanggan → *Simpan senario* → *Sebut harga PDF* atau *WhatsApp*.

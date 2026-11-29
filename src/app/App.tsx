@@ -24,6 +24,7 @@ const ApplicationsPage = lazy(() => import('@/features/applications/Applications
 const ApplicationDetailPage = lazy(() => import('@/features/applications/ApplicationDetailPage').then((m) => ({ default: m.ApplicationDetailPage })));
 const CommissionsPage = lazy(() => import('@/features/commissions/CommissionsPage').then((m) => ({ default: m.CommissionsPage })));
 const AnalyticsPage = lazy(() => import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+const GuidePage = lazy(() => import('@/features/guide/GuidePage').then((m) => ({ default: m.GuidePage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
@@ -43,6 +44,7 @@ function Gate() {
           <Route path="followups" element={<FollowUpsPage />} />
           <Route path="templates" element={<TemplatesPage />} />
           <Route path="more" element={<MorePage />} />
+          <Route path="guide" element={<GuidePage />} />
           <Route path="loan" element={<LoanPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="commissions" element={<CommissionsPage />} />

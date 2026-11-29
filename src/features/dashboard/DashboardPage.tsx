@@ -15,7 +15,11 @@ import { useApplications } from '@/features/applications/hooks';
 import { OPEN_APPLICATION_STATUSES } from '@/features/applications/labels';
 import { daysWaiting } from '@/features/applications/applicationRepo';
 import { BACKUP_REMINDER_DAYS, useBackupAction, useLastBackup } from '@/features/backup/BackupCard';
-import { DatabaseBackup } from 'lucide-react';
+import { DatabaseBackup, GraduationCap, X } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/core/db/db';
+import { GUIDE_CHAPTERS, GUIDE_DISMISSED_KEY } from '@/features/guide/chapters';
+import { useGuideProgress } from '@/features/guide/GuidePage';
 import { Button } from '@/components/ui';
 import { computeDashboardStats } from './stats';
 
@@ -50,6 +54,9 @@ export function DashboardPage() {
   const { data: apps } = useApplications();
   const openApps = (apps ?? []).filter((a) => OPEN_APPLICATION_STATUSES.includes(a.status));
   const staleApps = openApps.filter((a) => a.status !== 'draft' && daysWaiting(a) > 7).length;
+  const guideDone = useGuideProgress();
+  const guideDismissed = useLiveQuery(async () => !!(await db.meta.get(GUIDE_DISMISSED_KEY))?.value, []);
+  const showGuide = guideDone !== undefined && guideDismissed === false && guideDone.length < GUIDE_CHAPTERS.length;
   const lastBackup = useLastBackup();
   const backup = useBackupAction();
   const backupDue = lastBackup !== undefined && (customers?.length ?? 0) > 0 && (lastBackup === null || Date.now() - lastBackup > BACKUP_REMINDER_DAYS * 86_400_000);
@@ -75,6 +82,21 @@ export function DashboardPage() {
           <LinkButton to="/vehicles" size="sm" variant="secondary" className="bg-white/10 text-white ring-white/20 hover:bg-white/20" icon={<Car className="size-4" />}>Katalog</LinkButton>
         </div>
       </section>
+
+      {showGuide && (
+        <Card className="flex items-center gap-3 p-4" data-testid="guide-card">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-white"><GraduationCap className="size-5" /></div>
+          <div className="flex-1 text-sm">
+            <b className="text-navy-900">{guideDone!.length ? `Panduan: ${guideDone!.length}/${GUIDE_CHAPTERS.length} bab` : 'Baru guna MitsuSA?'}</b>
+            <p className="text-slate-500">Ikuti panduan langkah demi langkah – dari dapat lead hingga penyerahan.</p>
+          </div>
+          <LinkButton to="/guide" size="sm">Buka</LinkButton>
+          <button type="button" aria-label="Sembunyikan panduan" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+            onClick={() => db.meta.put({ key: GUIDE_DISMISSED_KEY, value: true })}>
+            <X className="size-4" />
+          </button>
+        </Card>
+      )}
 
       {backupDue && (
         <Card className="flex items-center gap-3 p-4 ring-amber-200" data-testid="backup-reminder">
