@@ -14,6 +14,9 @@ import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 import { useApplications } from '@/features/applications/hooks';
 import { OPEN_APPLICATION_STATUSES } from '@/features/applications/labels';
 import { daysWaiting } from '@/features/applications/applicationRepo';
+import { BACKUP_REMINDER_DAYS, useBackupAction, useLastBackup } from '@/features/backup/BackupCard';
+import { DatabaseBackup } from 'lucide-react';
+import { Button } from '@/components/ui';
 import { computeDashboardStats } from './stats';
 
 function greeting(h: number) {
@@ -47,6 +50,9 @@ export function DashboardPage() {
   const { data: apps } = useApplications();
   const openApps = (apps ?? []).filter((a) => OPEN_APPLICATION_STATUSES.includes(a.status));
   const staleApps = openApps.filter((a) => a.status !== 'draft' && daysWaiting(a) > 7).length;
+  const lastBackup = useLastBackup();
+  const backup = useBackupAction();
+  const backupDue = lastBackup !== undefined && (customers?.length ?? 0) > 0 && (lastBackup === null || Date.now() - lastBackup > BACKUP_REMINDER_DAYS * 86_400_000);
   const [completing, setCompleting] = useState<FollowUp>();
   const [wa, setWa] = useState<FollowUp>();
   const now = new Date();
@@ -69,6 +75,17 @@ export function DashboardPage() {
           <LinkButton to="/vehicles" size="sm" variant="secondary" className="bg-white/10 text-white ring-white/20 hover:bg-white/20" icon={<Car className="size-4" />}>Katalog</LinkButton>
         </div>
       </section>
+
+      {backupDue && (
+        <Card className="flex items-center gap-3 p-4 ring-amber-200" data-testid="backup-reminder">
+          <DatabaseBackup className="size-6 shrink-0 text-amber-600" />
+          <div className="flex-1 text-sm">
+            <b className="text-navy-900">{lastBackup ? `Backup terakhir ${Math.floor((Date.now() - lastBackup) / 86_400_000)} hari lalu` : 'Data anda belum pernah di-backup'}</b>
+            <p className="text-slate-500">Jika telefon hilang atau rosak, data tanpa backup tidak boleh dipulihkan.</p>
+          </div>
+          <Button size="sm" loading={backup.busy} onClick={backup.run}>Backup</Button>
+        </Card>
+      )}
 
       {!settings.profile.name && (
         <Card className="flex items-center gap-3 p-4">

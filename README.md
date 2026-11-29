@@ -12,7 +12,7 @@ Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kendera
 | 3 | WhatsApp assistant (template + composer), follow-up manager | ✅ |
 | 4A | Loan tracker, document manager | ✅ |
 | 4B | Sebut harga PDF, komisen (versi ringkas) | ✅ |
-| 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
+| 5 | Backup/restore terenkrip, analitik, ujian offline penuh, ujian prestasi, error boundary | ✅ |
 
 ## Arahan
 
@@ -87,7 +87,30 @@ src/
 - Lockout berperingkat selepas 5 cubaan salah (30s → maks 15 minit).
 - **Lupa PIN DAN kod pemulihan = data tidak boleh dipulihkan** (reka bentuk enkripsi sebenar).
 
+### Backup & pulih (Fasa 5)
+- Fail `.mitsusa` (binari): pengepala tanpa data pelanggan + muatan AES-GCM + dokumen (sudah dienkrip). Tiada data boleh dibaca dalam fail.
+- **Restore memerlukan kod pemulihan** (160-bit). Pembalut kunci PIN sengaja TIDAK dimasukkan dalam fail (PIN 6 digit mudah diteka secara luar talian).
+- Backup versi schema lama dipulihkan pada versi asalnya, kemudian migration biasa dijalankan.
+- Fail diperiksa sepenuhnya (termasuk setiap dokumen) SEBELUM data sedia ada dipadam.
+- Peringatan di Dashboard jika tiada backup dalam 7 hari. Tarikh backup direkod hanya selepas fail benar-benar disimpan/dikongsi.
+
+### Analitik
+- 12 bulan: lead baharu, unit dijual, kadar penutupan, kadar lulus loan, jualan ikut model, prestasi sumber lead, permohonan ikut bank. Hanya medan bukan-sensitif digunakan (tiada nyahsulit).
+
+### Prestasi (diukur: 1,000 pelanggan, CPU 4× perlahan)
+Restore 0.9s · buka kunci + dashboard 0.9s · senarai pelanggan 1.4s · carian 0.3s · analitik 0.8s.
+
+## Panduan ringkas penggunaan harian
+1. **Pagi**: buka *Follow-up* → selesaikan yang tertunggak (Call / WhatsApp / Selesai).
+2. **Lead baharu**: *Pelanggan → Tambah* → jadualkan follow-up.
+3. **Pelanggan minta harga**: *Kira loan* dari profil pelanggan → *Simpan senario* → *Sebut harga PDF* atau *WhatsApp*.
+4. **Hantar loan**: *Mohon loan* → muat naik dokumen ikut senarai semak → kemas kini status bila bank beri keputusan.
+5. **Penyerahan**: tukar status ke *Diserahkan* → komisen direkod automatik.
+6. **Setiap minggu**: *Tetapan → Backup* dan simpan fail di Google Drive / e-mel. Simpan **kod pemulihan** di tempat berasingan.
+
 ### Had diketahui
 - Carian dibuat dalam memori selepas nyahsulit (sesuai untuk ribuan rekod).
-- Backup/restore belum tersedia (Fasa 5). Aktifkan "storan kekal" di Tetapan dan pasang app ke skrin utama untuk mengurangkan risiko browser memadam data.
+- Tiada penyegerakan antara peranti – satu peranti utama; pindah data melalui backup/restore.
+- Tiada notifikasi push untuk follow-up (perlu pelayan). Follow-up dipaparkan bila app dibuka.
+- Aktifkan "storan kekal" di Tetapan dan pasang app ke skrin utama untuk mengurangkan risiko browser memadam data.
 - Tiada logo/aset rasmi Mitsubishi digunakan.

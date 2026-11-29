@@ -5,6 +5,7 @@ import { Button, cn } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
 import { PinField } from './PinField';
 import { useVault } from './VaultProvider';
+import { RestoreDialog } from '@/features/backup/RestoreDialog';
 
 function Shell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: ReactNode }) {
   return (
@@ -63,6 +64,7 @@ export function SetupScreen() {
   const [code, setCode] = useState('');
   const [ack, setAck] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const doConfirm = async (v: string) => {
     if (v !== pin) {
@@ -137,7 +139,13 @@ export function SetupScreen() {
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
           Semua data disimpan dalam peranti ini sahaja dan dienkrip (AES-256). Tiada data dihantar ke pelayan.
         </div>
+        {step === 'pin' && (
+          <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setRestoring(true)}>
+            Telefon baharu? Pulihkan daripada backup
+          </Button>
+        )}
       </div>
+      <RestoreDialog open={restoring} onClose={() => setRestoring(false)} />
     </Shell>
   );
 }

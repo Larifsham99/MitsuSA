@@ -1,9 +1,11 @@
-import { Building2, Calculator, CalendarCheck, Car, FileCheck2, FileText, LayoutDashboard, Wallet, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, Building2, Calculator, CalendarCheck, Car, FileCheck2, FileText, LayoutDashboard, Wallet, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { templateRepo } from '@/features/whatsapp/templateRepo';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { LoadingState, cn } from '@/components/ui';
+import { useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Wordmark } from '@/components/Logo';
 import { useVault } from '@/features/security/VaultProvider';
 
@@ -17,6 +19,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/loan', label: 'Kalkulator loan', icon: Calculator },
   { to: '/applications', label: 'Loan Tracker', icon: FileCheck2 },
   { to: '/commissions', label: 'Komisen', icon: Wallet },
+  { to: '/analytics', label: 'Analitik', icon: BarChart3 },
   { to: '/vehicles', label: 'Katalog', icon: Car },
   { to: '/templates', label: 'Template WhatsApp', icon: FileText },
   { to: '/banks', label: 'Bank & kadar', icon: Building2 },
@@ -34,6 +37,7 @@ const MOBILE_ITEMS: NavItem[] = [
 
 export function AppShell() {
   const { lock } = useVault();
+  const location = useLocation();
   useEffect(() => {
     templateRepo.ensureDefaults().catch(() => undefined);
   }, []);
@@ -76,9 +80,12 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-10">
-          <Suspense fallback={<LoadingState />}>
-            <Outlet />
-          </Suspense>
+          {/* Keyed by route so navigating away clears a crashed page. */}
+          <ErrorBoundary key={location.pathname}>
+            <Suspense fallback={<LoadingState />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
 
         {/* Mobile bottom nav */}

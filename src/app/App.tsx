@@ -6,6 +6,7 @@ import { VaultProvider, useVault } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { AppShell } from './AppShell';
 import { UpdatePrompt } from './UpdatePrompt';
+import { ErrorBoundary } from './ErrorBoundary';
 
 // Route-level code splitting (all chunks are precached by the service worker, so offline still works).
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -22,6 +23,7 @@ const MorePage = lazy(() => import('./MorePage').then((m) => ({ default: m.MoreP
 const ApplicationsPage = lazy(() => import('@/features/applications/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })));
 const ApplicationDetailPage = lazy(() => import('@/features/applications/ApplicationDetailPage').then((m) => ({ default: m.ApplicationDetailPage })));
 const CommissionsPage = lazy(() => import('@/features/commissions/CommissionsPage').then((m) => ({ default: m.CommissionsPage })));
+const AnalyticsPage = lazy(() => import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
@@ -44,6 +46,7 @@ function Gate() {
           <Route path="loan" element={<LoanPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="commissions" element={<CommissionsPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="applications/:id" element={<ApplicationDetailPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />
@@ -59,6 +62,7 @@ function Gate() {
 export function App() {
   const settings = useSettings();
   return (
+    <ErrorBoundary>
     <ToastProvider>
       <ConfirmProvider>
         <VaultProvider autoLockMinutes={settings.security.autoLockMinutes}>
@@ -67,5 +71,6 @@ export function App() {
         {import.meta.env.PROD && <UpdatePrompt />}
       </ConfirmProvider>
     </ToastProvider>
+    </ErrorBoundary>
   );
 }

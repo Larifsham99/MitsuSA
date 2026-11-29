@@ -1,9 +1,10 @@
-import { Building2, Car, ChevronRight, FileCheck2, FileText, Settings, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Building2, Car, ChevronRight, FileCheck2, FileText, Settings, Wallet, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, PageHeader } from '@/components/ui';
 
 const ITEMS: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
   { to: '/applications', label: 'Loan Tracker', desc: 'Status permohonan & dokumen', icon: FileCheck2 },
+  { to: '/analytics', label: 'Analitik', desc: 'Jualan, sumber lead, kelulusan bank', icon: BarChart3 },
   { to: '/commissions', label: 'Komisen', desc: 'Komisen per unit & status bayaran', icon: Wallet },
   { to: '/vehicles', label: 'Katalog kenderaan', desc: 'Model, varian & harga OTR', icon: Car },
   { to: '/templates', label: 'Template WhatsApp', desc: 'Mesej pantas dengan maklumat automatik', icon: FileText },

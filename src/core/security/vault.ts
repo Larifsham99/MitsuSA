@@ -185,3 +185,30 @@ export async function regenerateRecoveryCode(pin: string, database: MitsuDB = db
   });
   return recoveryCode;
 }
+
+/** Unwraps an extractable DEK from a recovery-code wrap (used when restoring a backup on a new device). */
+export async function unwrapRecoveryWrap(
+  wrap: { iterations: number; recoverySalt: string; recoveryWrapped: WrappedKey },
+  code: string,
+): Promise<CryptoKey> {
+  const kek = await deriveKek(normalizeReadableCode(code), base64ToBytes(wrap.recoverySalt), wrap.iterations);
+  return unwrapDataKey(wrap.recoveryWrapped, kek, true);
+}
+
+/** Builds a vault record around an existing DEK: keeps the given recovery wrap, adds a new PIN wrap. */
+export async function buildVaultRecord(
+  dek: CryptoKey,
+  recovery: { iterations: number; recoverySalt: string; recoveryWrapped: WrappedKey },
+  newPin: string,
+): Promise<VaultRecord> {
+  assertPin(newPin);
+  const part = await wrapWith(dek, newPin, recovery.iterations);
+  const now = Date.now();
+  return {
+    version: 1, iterations: recovery.iterations, pinSalt: part.salt, pinWrapped: part.wrapped,
+    recoverySalt: recovery.recoverySalt, recoveryWrapped: recovery.recoveryWrapped, createdAt: now, pinChangedAt: now,
+  };
+}
+
+export const VAULT_META_KEY = VAULT_KEY;
+export const LOCKOUT_META_KEY = LOCKOUT_KEY;

@@ -1,4 +1,4 @@
-import { Calculator, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Calculator, DatabaseBackup, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
@@ -10,6 +10,7 @@ import { useVault } from '@/features/security/VaultProvider';
 import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
 import { ListEditor } from './ListEditor';
 import { DocumentSettings } from './DocumentSettings';
+import { BackupSection } from '@/features/backup/BackupCard';
 import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
 import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
 import { useSettings } from './useSettings';
@@ -178,6 +179,10 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      <Section title="Backup & pulih" icon={<DatabaseBackup className="size-4" />} description="Lindungi data daripada telefon hilang / rosak">
+        <BackupSection />
+      </Section>
+
       <Section title="Storan peranti" icon={<HardDrive className="size-4" />}>
         <div className="space-y-3 text-sm">
           <div className="flex items-center justify-between gap-3">
@@ -201,7 +206,7 @@ export function SettingsPage() {
               Minta storan kekal
             </Button>
           )}
-          <p className="text-xs text-slate-500">Data (termasuk dokumen) disimpan dalam peranti ini sahaja. Fungsi backup akan disediakan dalam Fasa 5.</p>
+          <p className="text-xs text-slate-500">Data (termasuk dokumen) disimpan dalam peranti ini sahaja – buat backup secara berkala.</p>
         </div>
       </Section>
 
