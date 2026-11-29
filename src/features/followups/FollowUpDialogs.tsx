@@ -66,7 +66,7 @@ export function NewFollowUpDialog({ open, onClose, customerId }: { open: boolean
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} title="Follow-up baharu"
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="fu-form" loading={saving}>Jadualkan</Button></>}>
-      <form id="fu-form" onSubmit={submit} className="space-y-4">
+      <form id="fu-form" onSubmit={submit} className="space-y-4" noValidate>
         {!customerId && (
           <SelectField label="Pelanggan" value={cid} onChange={(e) => { setCid(e.target.value); setError(undefined); }}>
             <option value="">— Pilih pelanggan —</option>
@@ -119,7 +119,7 @@ export function CompleteFollowUpDialog({ followUp, onClose }: { followUp: Follow
   return (
     <Dialog open={!!followUp} onClose={onClose} dismissable={!saving} title="Tandakan selesai"
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="fu-done-form" loading={saving}>Selesai</Button></>}>
-      <form id="fu-done-form" onSubmit={submit} className="space-y-4">
+      <form id="fu-done-form" onSubmit={submit} className="space-y-4" noValidate>
         {followUp?.note && <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{followUp.note}</p>}
         <TextAreaField label="Hasil / catatan" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="cth: Setuju test drive Sabtu ini" />
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">

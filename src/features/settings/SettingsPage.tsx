@@ -1,4 +1,4 @@
-import { Calculator, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Calculator, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
@@ -9,6 +9,7 @@ import type { RateType, RoundingMode } from '@/core/finance/loan';
 import { useVault } from '@/features/security/VaultProvider';
 import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
 import { ListEditor } from './ListEditor';
+import { DocumentSettings } from './DocumentSettings';
 import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
 import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
 import { useSettings } from './useSettings';
@@ -141,6 +142,11 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      <Section title="Dokumen loan" icon={<FileText className="size-4" />} description="Sesuaikan ikut keperluan bank">
+        <DocumentSettings types={settings.documentTypes} checklists={settings.documentChecklists}
+          onTypes={(v) => save('documentTypes', v)} onChecklists={(v) => save('documentChecklists', v)} />
+      </Section>
+
       <Section title="Keselamatan" icon={<Lock className="size-4" />} description="Data pelanggan dienkrip AES-256 dengan kunci yang dilindungi PIN">
         <div className="space-y-4">
           <div className="max-w-xs">
@@ -179,7 +185,7 @@ export function SettingsPage() {
               Minta storan kekal
             </Button>
           )}
-          <p className="text-xs text-slate-500">Data disimpan dalam peranti ini sahaja. Fungsi backup akan disediakan dalam Fasa 5.</p>
+          <p className="text-xs text-slate-500">Data (termasuk dokumen) disimpan dalam peranti ini sahaja. Fungsi backup akan disediakan dalam Fasa 5.</p>
         </div>
       </Section>
 

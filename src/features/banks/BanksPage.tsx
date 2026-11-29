@@ -43,7 +43,7 @@ function BankDialog({ open, onClose, bank }: { open: boolean; onClose: () => voi
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} title={bank ? 'Edit Bank' : 'Bank Baharu'}
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="bank-form" loading={saving}>Simpan</Button></>}>
-      <form id="bank-form" onSubmit={submit} className="space-y-4">
+      <form id="bank-form" onSubmit={submit} className="space-y-4" noValidate>
         <TextField label="Nama bank" required value={name} onChange={(e) => setName(e.target.value)} placeholder="cth: Bank A" />
         <div className="grid grid-cols-2 gap-4">
           <SelectField label="Tempoh maksimum" value={maxTenure} onChange={(e) => setMaxTenure(Number(e.target.value))}>
@@ -88,7 +88,7 @@ function RateDialog({ open, onClose, bankId, rate }: { open: boolean; onClose: (
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} size="lg" title={rate ? 'Edit Kadar' : 'Kadar Baharu'}
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="rate-form" loading={saving}>Simpan</Button></>}>
-      <form id="rate-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <form id="rate-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
         <TextField label="Label" required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="cth: Standard, Kakitangan Kerajaan" />
         <SelectField label="Kaedah" value={rateType} onChange={(e) => setRateType(e.target.value as RateType)}>
           <option value="flat">{RATE_TYPE_LABELS.flat}</option><option value="reducing">{RATE_TYPE_LABELS.reducing}</option>

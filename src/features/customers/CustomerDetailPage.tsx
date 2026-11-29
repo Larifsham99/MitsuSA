@@ -14,6 +14,8 @@ import { Avatar, StatusBadge, interestLabel } from './components';
 import { useActivities, useCustomer } from './hooks';
 import { ScenarioCard } from '@/features/loan/ScenarioCard';
 import { CustomerFollowUpCard } from '@/features/followups/CustomerFollowUpCard';
+import { CustomerApplicationsCard } from '@/features/applications/CustomerApplicationsCard';
+import { DocumentsCard } from '@/features/documents/DocumentsCard';
 import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
@@ -80,7 +82,7 @@ export function CustomerDetailPage() {
   const onDelete = async () => {
     const yes = await confirm({
       title: 'Padam pelanggan?',
-      message: <>Semua maklumat dan sejarah aktiviti <b>{customer.name}</b> akan dipadam secara kekal.</>,
+      message: <>Semua maklumat <b>{customer.name}</b> – termasuk aktiviti, follow-up, senario, permohonan loan dan dokumen – akan dipadam secara kekal.</>,
       confirmLabel: 'Padam',
       tone: 'danger',
     });
@@ -150,7 +152,11 @@ export function CustomerDetailPage() {
         <CustomerFollowUpCard customer={customer} />
       </div>
 
-      <ScenarioCard customerId={customer.id} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ScenarioCard customerId={customer.id} />
+        <CustomerApplicationsCard customerId={customer.id} />
+      </div>
+      <DocumentsCard customerId={customer.id} />
       <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer} />
 
       <div className="grid gap-4 lg:grid-cols-2">

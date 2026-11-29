@@ -5,7 +5,9 @@ import type {
   BankRate,
   LoanScenario,
   CustomerRecord,
+  DocumentRecord,
   FollowUpRecord,
+  LoanApplicationRecord,
   MessageTemplate,
   MetaRecord,
   SettingRecord,
@@ -42,6 +44,11 @@ export const SCHEMA_VERSIONS: Record<number, Record<string, string>> = {
     followUps: 'id, customerId, status, dueAt, [status+dueAt], [customerId+status]',
     messageTemplates: 'id, category, sortOrder',
   },
+  // v4 (Fasa 4A): loan applications tracker, encrypted documents.
+  4: {
+    loanApplications: 'id, customerId, bankId, status, updatedAt, [customerId+createdAt]',
+    documents: 'id, customerId, applicationId, typeId, createdAt',
+  },
 };
 
 /** v2 → v3: each customer's single `nextFollowUpAt` becomes a pending follow-up row. */
@@ -70,12 +77,15 @@ export class MitsuDB extends Dexie {
   loanScenarios!: EntityTable<LoanScenario, 'id'>;
   followUps!: EntityTable<FollowUpRecord, 'id'>;
   messageTemplates!: EntityTable<MessageTemplate, 'id'>;
+  loanApplications!: EntityTable<LoanApplicationRecord, 'id'>;
+  documents!: EntityTable<DocumentRecord, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
     this.version(1).stores(SCHEMA_VERSIONS[1]!);
     this.version(2).stores(SCHEMA_VERSIONS[2]!);
     this.version(3).stores(SCHEMA_VERSIONS[3]!).upgrade(migrateV3);
+    this.version(4).stores(SCHEMA_VERSIONS[4]!);
   }
 }
 

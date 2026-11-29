@@ -10,7 +10,8 @@ Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kendera
 | 1 | PIN + enkripsi, Dashboard, CRM, Katalog Kenderaan, Tetapan asas | ✅ |
 | 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison, senario loan | ✅ |
 | 3 | WhatsApp assistant (template + composer), follow-up manager | ✅ |
-| 4 | Loan tracker, dokumen, sebut harga PDF, komisen | ⏳ |
+| 4A | Loan tracker, document manager | ✅ |
+| 4B | Sebut harga PDF, komisen | ⏳ |
 | 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
 
 ## Arahan
@@ -64,6 +65,15 @@ src/
 - **Template** guna `{{pembolehubah}}` (nama, model, ansuran, nama SA, dll.). Nilai loan datang daripada enjin pengiraan / senario yang disimpan. Maklumat yang tiada dipaparkan sebagai `[nama]` dengan amaran.
 - Mesej dibuka melalui `https://wa.me/<no>?text=…` – percuma, tiada API. Setiap mesej direkod dalam timeline pelanggan.
 - Template lalai hanya titik mula – boleh diedit, dipadam, dan dipulihkan.
+
+### Loan Tracker & dokumen (Fasa 4A)
+- Satu pelanggan boleh ada beberapa permohonan (pelbagai bank). Status: Draf → Dihantar → Tunggu dokumen → Lulus / Ditolak / Dibatalkan, dengan sejarah penuh dan bilangan hari menunggu (> 7 hari ditanda).
+- Status pelanggan dikemas kini **ke hadapan sahaja** secara automatik (Loan Dihantar, Loan Lulus); tidak pernah mengubah pelanggan Diserahkan / Tidak Jadi.
+- Butiran pegawai bank & catatan dienkrip.
+- **Dokumen**: gambar/PDF (maks 10 MB) – kandungan fail DAN nama fail dienkrip (AES-GCM). Gambar besar dimampatkan (maks 2000px). Pratonton, muat turun dan kongsi (Web Share) hanya selepas dinyahsulit dalam memori.
+- Senarai semak dokumen & jenis dokumen boleh diubah di Tetapan.
+- ⚠️ Jangan guna Dexie `modify()`/`update()` pada jadual `documents` – ia merosakkan `ArrayBuffer` (ada ujian regresi). Guna `patchDocuments()`.
+- ⚠️ Jangan panggil Web Crypto di dalam transaksi Dexie – enkrip dahulu, kemudian tulis (jika tidak: `PrematureCommitError`).
 
 ### Keselamatan
 - Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.

@@ -40,7 +40,7 @@ export function ChangePinDialog({ open, onClose }: { open: boolean; onClose: () 
 
   return (
     <Dialog open={open} onClose={onClose} dismissable={!busy} title="Tukar PIN" size="sm" footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="pin-form" loading={busy}>Tukar PIN</Button></>}>
-      <form id="pin-form" onSubmit={submit} className="space-y-4">
+      <form id="pin-form" onSubmit={submit} className="space-y-4" noValidate>
         <TextField label="PIN semasa" {...pinProps} value={oldPin} onChange={(e) => setOld(digits(e.target.value))} />
         <TextField label="PIN baharu" {...pinProps} value={newPin} onChange={(e) => setNew(digits(e.target.value))} />
         <TextField label="Sahkan PIN baharu" {...pinProps} value={newPin2} onChange={(e) => setNew2(digits(e.target.value))} error={error} />
@@ -84,7 +84,7 @@ export function RecoveryCodeDialog({ open, onClose }: { open: boolean; onClose: 
           <p className="rounded-xl bg-navy-50 p-3 text-center font-mono tracking-wider break-words text-navy-900 select-all" data-testid="new-recovery-code">{code}</p>
         </div>
       ) : (
-        <form id="rec-form" onSubmit={submit} className="space-y-4">
+        <form id="rec-form" onSubmit={submit} className="space-y-4" noValidate>
           <p className="text-sm text-slate-600">Kod pemulihan lama akan dibatalkan. Masukkan PIN untuk teruskan.</p>
           <TextField label="PIN" {...pinProps} value={pin} onChange={(e) => { setPin(digits(e.target.value)); setError(undefined); }} error={error} />
         </form>

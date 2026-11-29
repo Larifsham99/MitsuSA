@@ -11,6 +11,9 @@ import { CompleteFollowUpDialog } from '@/features/followups/FollowUpDialogs';
 import { FollowUpItem } from '@/features/followups/FollowUpItem';
 import { useFollowUps } from '@/features/followups/hooks';
 import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
+import { useApplications } from '@/features/applications/hooks';
+import { OPEN_APPLICATION_STATUSES } from '@/features/applications/labels';
+import { daysWaiting } from '@/features/applications/applicationRepo';
 import { computeDashboardStats } from './stats';
 
 function greeting(h: number) {
@@ -41,6 +44,9 @@ export function DashboardPage() {
   const { data: followUps } = useFollowUps({ closedLimit: 0 });
   const stats = useMemo(() => (customers && followUps ? computeDashboardStats(customers, followUps) : undefined), [customers, followUps]);
   const byId = useMemo(() => new Map((customers ?? []).map((c) => [c.id, c])), [customers]);
+  const { data: apps } = useApplications();
+  const openApps = (apps ?? []).filter((a) => OPEN_APPLICATION_STATUSES.includes(a.status));
+  const staleApps = openApps.filter((a) => a.status !== 'draft' && daysWaiting(a) > 7).length;
   const [completing, setCompleting] = useState<FollowUp>();
   const [wa, setWa] = useState<FollowUp>();
   const now = new Date();
@@ -122,6 +128,19 @@ export function DashboardPage() {
               </ul>
             </Card>
           </div>
+
+          {openApps.length > 0 && (
+            <Link to="/applications" className="block" data-testid="loan-summary">
+              <Card className="flex items-center gap-3 p-4 transition-shadow hover:shadow-raised">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-navy-50 text-navy-700"><ClipboardList className="size-5" /></div>
+                <div className="flex-1 text-sm">
+                  <p className="font-semibold text-navy-900">{openApps.length} permohonan loan dalam proses</p>
+                  <p className={staleApps ? 'font-medium text-brand-700' : 'text-slate-500'}>{staleApps ? `${staleApps} menunggu lebih 7 hari – hubungi bank` : 'Semua dalam tempoh biasa'}</p>
+                </div>
+                <ArrowRight className="size-4 text-slate-300" />
+              </Card>
+            </Link>
+          )}
 
           <Card>
             <CardHeader title="Aktiviti terkini" />

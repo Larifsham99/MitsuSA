@@ -18,7 +18,20 @@ export interface FinanceSettings {
   defaultDownpaymentPct: number;
 }
 
+export interface DocumentType {
+  id: string;
+  label: string;
+}
+
+export interface DocumentChecklist {
+  id: string;
+  name: string;
+  typeIds: string[];
+}
+
 export interface AppSettings {
+  documentTypes: DocumentType[];
+  documentChecklists: DocumentChecklist[];
   finance: FinanceSettings;
   profile: ProfileSettings;
   security: SecuritySettings;
@@ -28,7 +41,25 @@ export interface AppSettings {
 }
 
 /** Defaults are only a starting point — everything is editable in Settings. */
+/** Starting lists only — editable in Settings to match each bank's actual requirements. */
+export const DEFAULT_DOCUMENT_TYPES: DocumentType[] = [
+  { id: 'mykad', label: 'MyKad' },
+  { id: 'license', label: 'Lesen memandu' },
+  { id: 'payslip', label: 'Slip gaji' },
+  { id: 'bank_statement', label: 'Penyata bank' },
+  { id: 'ea_be', label: 'Borang EA / BE' },
+  { id: 'employer_letter', label: 'Surat pengesahan majikan' },
+  { id: 'ssm', label: 'Pendaftaran SSM' },
+  { id: 'form_b', label: 'Borang B' },
+  { id: 'other', label: 'Lain-lain' },
+];
+
 export const DEFAULT_SETTINGS: AppSettings = {
+  documentTypes: DEFAULT_DOCUMENT_TYPES,
+  documentChecklists: [
+    { id: 'salaried', name: 'Makan gaji', typeIds: ['mykad', 'license', 'payslip', 'bank_statement', 'ea_be'] },
+    { id: 'self_employed', name: 'Berniaga sendiri', typeIds: ['mykad', 'license', 'ssm', 'bank_statement', 'form_b'] },
+  ],
   finance: { rounding: 'nearest', defaultRateType: 'flat', defaultTenureMonths: 108, defaultDownpaymentPct: 10 },
   profile: { name: '', phone: '', dealer: '', branch: '' },
   security: { autoLockMinutes: 5 },

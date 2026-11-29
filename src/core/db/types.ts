@@ -217,3 +217,72 @@ export interface MessageTemplate {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
+
+// ───────────── Loan applications (v4) ─────────────
+
+export const APPLICATION_STATUSES = ['draft', 'submitted', 'pending_docs', 'approved', 'rejected', 'cancelled'] as const;
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+export interface ApplicationHistoryEntry {
+  status: ApplicationStatus;
+  at: Timestamp;
+}
+
+/** Encrypted part: may contain officer names/phones and remarks about the customer. */
+export interface ApplicationSecure {
+  officerName?: string;
+  officerPhone?: string;
+  notes?: string;
+}
+
+export interface LoanApplicationRecord {
+  id: ID;
+  customerId: ID;
+  bankId?: ID;
+  /** Snapshot of the bank name in case the bank is deleted later. */
+  bankName: string;
+  scenarioId?: ID;
+  checklistId?: string;
+  status: ApplicationStatus;
+  refNo?: string;
+  appliedAmountSen: number;
+  tenureMonths: number;
+  approvedAmountSen?: number;
+  approvedRatePct?: number;
+  approvedRateType?: import('../finance/loan').RateType;
+  approvedTenureMonths?: number;
+  submittedAt?: Timestamp;
+  decisionAt?: Timestamp;
+  history: ApplicationHistoryEntry[];
+  enc?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type LoanApplication = Omit<LoanApplicationRecord, 'enc'> & ApplicationSecure;
+
+// ───────────── Documents (v4) ─────────────
+
+/** Encrypted metadata (file names often contain the customer's name). */
+export interface DocumentSecure {
+  fileName: string;
+  note?: string;
+}
+
+export interface DocumentRecord {
+  id: ID;
+  customerId: ID;
+  applicationId?: ID;
+  typeId: string;
+  /** Snapshot of the type label at upload time. */
+  typeLabel: string;
+  mime: string;
+  /** Plaintext size (bytes) after optional compression. */
+  size: number;
+  metaEnc: string;
+  /** iv (12 bytes) + AES-GCM ciphertext. */
+  data: ArrayBuffer;
+  createdAt: Timestamp;
+}
+
+export type DocumentInfo = Omit<DocumentRecord, 'metaEnc' | 'data'> & DocumentSecure;

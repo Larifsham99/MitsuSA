@@ -1,4 +1,4 @@
-import { Building2, Calculator, CalendarCheck, Car, FileText, LayoutDashboard, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Building2, Calculator, CalendarCheck, Car, FileCheck2, FileText, LayoutDashboard, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import { templateRepo } from '@/features/whatsapp/templateRepo';
 import { Suspense } from 'react';
@@ -14,7 +14,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Utama', icon: LayoutDashboard, end: true },
   { to: '/customers', label: 'Pelanggan', icon: Users },
   { to: '/followups', label: 'Follow-up', icon: CalendarCheck },
-  { to: '/loan', label: 'Loan', icon: Calculator },
+  { to: '/loan', label: 'Kalkulator loan', icon: Calculator },
+  { to: '/applications', label: 'Loan Tracker', icon: FileCheck2 },
   { to: '/vehicles', label: 'Katalog', icon: Car },
   { to: '/templates', label: 'Template WhatsApp', icon: FileText },
   { to: '/banks', label: 'Bank & kadar', icon: Building2 },

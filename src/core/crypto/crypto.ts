@@ -78,3 +78,19 @@ export async function encryptJSON<T>(key: CryptoKey, value: T): Promise<string> 
 export async function decryptJSON<T>(key: CryptoKey, payload: string): Promise<T> {
   return JSON.parse(await decryptString(key, payload)) as T;
 }
+
+/** Encrypts raw bytes → ArrayBuffer laid out as iv (12 bytes) ‖ ciphertext. */
+export async function encryptBytes(key: CryptoKey, data: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<ArrayBuffer> {
+  const iv = randomBytes(12);
+  const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, data));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv, 0);
+  out.set(ct, 12);
+  return out.buffer;
+}
+
+export async function decryptBytes(key: CryptoKey, payload: ArrayBuffer): Promise<ArrayBuffer> {
+  const bytes = new Uint8Array(payload);
+  if (bytes.length < 13) throw new Error('Data fail rosak');
+  return subtle().decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, key, bytes.slice(12));
+}

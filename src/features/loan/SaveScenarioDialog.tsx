@@ -49,7 +49,7 @@ export function SaveScenarioDialog({ open, onClose, input, opts, defaultCustomer
   return (
     <Dialog open={open} onClose={onClose} dismissable={!saving} title="Simpan senario ke pelanggan" size="sm"
       footer={<><Button variant="secondary" onClick={onClose}>Batal</Button><Button type="submit" form="scn-form" loading={saving}>Simpan</Button></>}>
-      <form id="scn-form" onSubmit={submit} className="space-y-4">
+      <form id="scn-form" onSubmit={submit} className="space-y-4" noValidate>
         <SelectField label="Pelanggan" value={customerId} onChange={(e) => { setCustomerId(e.target.value); setError(undefined); }} error={error}
           hint={customers && customers.length === 0 ? 'Tiada pelanggan – tambah di modul Pelanggan dahulu' : undefined}>
           <option value="">— Pilih pelanggan —</option>

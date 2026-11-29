@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { calculateLoan, type LoanOptions } from '@/core/finance/loan';
-import { Card, PageHeader, cn } from '@/components/ui';
+import { Card, LinkButton, PageHeader, cn } from '@/components/ui';
 import { formatRM } from '@/core/money';
 import { useBanks, useScenario } from '@/features/banks/hooks';
 import { useCustomer } from '@/features/customers/hooks';
@@ -92,7 +92,8 @@ export function LoanPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Kalkulator Loan" subtitle={customer ? `Untuk ${customer.name}` : 'Flat (HP), reducing balance & EIR'} back={customer ? `/customers/${customer.id}` : undefined} />
+      <PageHeader title="Kalkulator Loan" subtitle={customer ? `Untuk ${customer.name}` : 'Flat (HP), reducing balance & EIR'} back={customer ? `/customers/${customer.id}` : undefined}
+        actions={<LinkButton to="/applications" size="sm" variant="secondary">Tracker</LinkButton>} />
 
       <div role="tablist" aria-label="Mod kalkulator" className="grid grid-cols-3 rounded-2xl bg-white p-1 shadow-card ring-1 ring-slate-200/70">
         {TABS.map((t) => (

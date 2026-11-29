@@ -139,8 +139,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
 
     /** Deletes the customer and all related records. */
     async remove(id: ID): Promise<void> {
-      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps], async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps, database.loanApplications, database.documents], async () => {
         await database.activities.where('customerId').equals(id).delete();
+        await database.loanApplications.where('customerId').equals(id).delete();
+        await database.documents.where('customerId').equals(id).delete();
         await database.followUps.where('customerId').equals(id).delete();
         await database.loanScenarios.where('customerId').equals(id).delete();
         await database.customers.delete(id);
