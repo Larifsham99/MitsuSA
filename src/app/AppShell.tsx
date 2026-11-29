@@ -1,6 +1,7 @@
-import { Car, LayoutDashboard, Lock, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Calculator, Car, LayoutDashboard, Lock, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { cn } from '@/components/ui';
+import { LoadingState, cn } from '@/components/ui';
 import { Wordmark } from '@/components/Logo';
 import { useVault } from '@/features/security/VaultProvider';
 
@@ -9,6 +10,7 @@ interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean }
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Utama', icon: LayoutDashboard, end: true },
   { to: '/customers', label: 'Pelanggan', icon: Users },
+  { to: '/loan', label: 'Loan', icon: Calculator },
   { to: '/vehicles', label: 'Katalog', icon: Car },
   { to: '/settings', label: 'Tetapan', icon: Settings },
 ];
@@ -54,12 +56,14 @@ export function AppShell() {
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-10">
-          <Outlet />
+          <Suspense fallback={<LoadingState />}>
+            <Outlet />
+          </Suspense>
         </main>
 
         {/* Mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-safe lg:hidden" aria-label="Navigasi utama">
-          <div className="grid grid-cols-4">
+          <div className="grid grid-cols-5">
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}

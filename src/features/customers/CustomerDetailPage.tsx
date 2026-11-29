@@ -12,6 +12,7 @@ import { ACTIVITY_LABELS, CUSTOMER_STATUS_LABELS } from './customerLabels';
 import { customerRepo } from './customerRepo';
 import { Avatar, FollowUpChip, StatusBadge, interestLabel } from './components';
 import { useActivities, useCustomer } from './hooks';
+import { ScenarioCard } from '@/features/loan/ScenarioCard';
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   if (value === undefined || value === null || value === '') return null;
@@ -166,6 +167,8 @@ export function CustomerDetailPage() {
           <div className="mt-2 min-h-4">{customer.nextFollowUpAt ? <FollowUpChip at={customer.nextFollowUpAt} /> : <span className="text-xs text-slate-500">Tiada follow-up dijadualkan</span>}</div>
         </Card>
       </div>
+
+      <ScenarioCard customerId={customer.id} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

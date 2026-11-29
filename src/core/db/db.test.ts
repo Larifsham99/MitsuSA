@@ -1,5 +1,6 @@
+import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
-import { CURRENT_SCHEMA_VERSION, MitsuDB } from './db';
+import { CURRENT_SCHEMA_VERSION, MitsuDB, SCHEMA_VERSIONS } from './db';
 import { createSettingsRepo, DEFAULT_SETTINGS } from '@/features/settings/settingsRepo';
 
 describe('database schema', () => {
@@ -8,7 +9,7 @@ describe('database schema', () => {
     await d.open();
     expect(d.verno).toBe(CURRENT_SCHEMA_VERSION);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['activities', 'customers', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
+      ['activities', 'bankRates', 'banks', 'customers', 'loanScenarios', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
     );
   });
 
@@ -19,5 +20,26 @@ describe('database schema', () => {
     await s.set('security', { autoLockMinutes: 10 });
     expect((await s.getAll()).security.autoLockMinutes).toBe(10);
     expect((await s.getAll()).leadSources).toEqual(DEFAULT_SETTINGS.leadSources);
+  });
+});
+
+describe('migrations', () => {
+  it('upgrades a v1 database to the current version without losing data', async () => {
+    const name = `test-mig-${Math.random()}`;
+    const v1 = new Dexie(name);
+    v1.version(1).stores(SCHEMA_VERSIONS[1]!);
+    await v1.open();
+    await v1.table('customers').add({ id: 'c1', status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, enc: 'v1.a.b' });
+    await v1.table('vehicleModels').add({ id: 'm1', name: 'Triton', segment: 'Pickup', active: true, sortOrder: 1, createdAt: 1, updatedAt: 1 });
+    await v1.table('meta').put({ key: 'vault', value: { version: 1 } });
+    v1.close();
+
+    const current = new MitsuDB(name);
+    await current.open();
+    expect(current.verno).toBe(CURRENT_SCHEMA_VERSION);
+    expect(await current.customers.get('c1')).toMatchObject({ enc: 'v1.a.b' });
+    expect(await current.vehicleModels.count()).toBe(1);
+    expect(await current.meta.get('vault')).toBeDefined();
+    expect(await current.banks.count()).toBe(0);
   });
 });

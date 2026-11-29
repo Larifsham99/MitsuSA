@@ -1,6 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
   ActivityRecord,
+  Bank,
+  BankRate,
+  LoanScenario,
   CustomerRecord,
   MetaRecord,
   SettingRecord,
@@ -26,6 +29,12 @@ export const SCHEMA_VERSIONS: Record<number, Record<string, string>> = {
     settings: 'key',
     meta: 'key',
   },
+  // v2 (Fasa 2): banks, rates, saved loan scenarios. Additive only — no data transform needed.
+  2: {
+    banks: 'id, name, active, sortOrder',
+    bankRates: 'id, bankId, active, effectiveFrom',
+    loanScenarios: 'id, customerId, createdAt, [customerId+createdAt]',
+  },
 };
 
 export const CURRENT_SCHEMA_VERSION = Math.max(...Object.keys(SCHEMA_VERSIONS).map(Number));
@@ -38,12 +47,15 @@ export class MitsuDB extends Dexie {
   vehiclePrices!: EntityTable<VehiclePrice, 'id'>;
   settings!: EntityTable<SettingRecord, 'key'>;
   meta!: EntityTable<MetaRecord, 'key'>;
+  banks!: EntityTable<Bank, 'id'>;
+  bankRates!: EntityTable<BankRate, 'id'>;
+  loanScenarios!: EntityTable<LoanScenario, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
     this.version(1).stores(SCHEMA_VERSIONS[1]!);
-    // Future example:
-    // this.version(2).stores({ ...newTables }).upgrade(async (tx) => { ... });
+    this.version(2).stores(SCHEMA_VERSIONS[2]!);
+    // Future: this.version(3).stores({...}).upgrade(async (tx) => { ... });
   }
 }
 

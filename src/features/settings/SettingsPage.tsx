@@ -1,9 +1,11 @@
-import { HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Calculator, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
 import { normalizeMyPhone } from '@/core/validation';
-import { Badge, Button, Card, PageHeader, SelectField, TextField, useConfirm, useToast } from '@/components/ui';
+import { Badge, Button, Card, LinkButton, PageHeader, PercentField, SelectField, TextField, useConfirm, useToast } from '@/components/ui';
+import { TENURE_OPTIONS } from '@/features/loan/LoanInputs';
+import type { RateType, RoundingMode } from '@/core/finance/loan';
 import { useVault } from '@/features/security/VaultProvider';
 import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
 import { ListEditor } from './ListEditor';
@@ -116,6 +118,26 @@ export function SettingsPage() {
           </div>
           <ListEditor label="Sumber lead" placeholder="cth: Pameran" items={settings.leadSources} onChange={(v) => save('leadSources', v)} />
           <ListEditor label="Segmen kenderaan" placeholder="cth: Sedan" items={settings.vehicleSegments} onChange={(v) => save('vehicleSegments', v)} />
+        </div>
+      </Section>
+
+      <Section title="Kewangan & loan" icon={<Calculator className="size-4" />} description="Nilai lalai kalkulator">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField label="Pembundaran ansuran" value={settings.finance.rounding} onChange={(e) => save('finance', { ...settings.finance, rounding: e.target.value as RoundingMode })}
+            hint="Bayaran terakhir dilaraskan supaya jumlah tepat">
+            <option value="nearest">Sen terdekat</option>
+            <option value="up">Bundar ke atas (sen)</option>
+          </SelectField>
+          <SelectField label="Kaedah faedah lalai" value={settings.finance.defaultRateType} onChange={(e) => save('finance', { ...settings.finance, defaultRateType: e.target.value as RateType })}>
+            <option value="flat">Flat (HP)</option>
+            <option value="reducing">Reducing balance</option>
+          </SelectField>
+          <SelectField label="Tempoh lalai" value={settings.finance.defaultTenureMonths} onChange={(e) => save('finance', { ...settings.finance, defaultTenureMonths: Number(e.target.value) })}>
+            {TENURE_OPTIONS.map((m) => <option key={m} value={m}>{m / 12} tahun</option>)}
+          </SelectField>
+          <PercentField label="Deposit lalai (%)" value={settings.finance.defaultDownpaymentPct}
+            onChange={(v) => { if (v !== undefined && v >= 0 && v < 100) save('finance', { ...settings.finance, defaultDownpaymentPct: v }); }} />
+          <div className="sm:col-span-2"><LinkButton to="/banks" variant="secondary">Urus bank & kadar faedah</LinkButton></div>
         </div>
       </Section>
 

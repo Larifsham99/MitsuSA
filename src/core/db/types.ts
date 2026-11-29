@@ -123,3 +123,56 @@ export interface MetaRecord<T = unknown> {
   key: string;
   value: T;
 }
+
+// ───────────── Banks & rates (v2) ─────────────
+
+export const VEHICLE_CONDITIONS = ['new', 'recond', 'used'] as const;
+export type VehicleCondition = (typeof VEHICLE_CONDITIONS)[number];
+
+export interface Bank {
+  id: ID;
+  name: string;
+  active: boolean;
+  /** Max tenure the bank offers (months). */
+  maxTenureMonths: number;
+  /** Max margin of finance (% of price after discount). */
+  maxMarginPct: number;
+  notes?: string;
+  sortOrder: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface BankRate {
+  id: ID;
+  bankId: ID;
+  /** Free label, e.g. "Standard", "Kakitangan Kerajaan", "Promo Dis". */
+  label: string;
+  rateType: import('../finance/loan').RateType;
+  ratePct: number;
+  condition: VehicleCondition | 'any';
+  tenureMinMonths: number;
+  tenureMaxMonths: number;
+  minLoanSen?: number;
+  maxLoanSen?: number;
+  effectiveFrom: Timestamp;
+  active: boolean;
+  notes?: string;
+  createdAt: Timestamp;
+}
+
+// ───────────── Saved loan scenarios (v2) ─────────────
+
+export interface LoanScenario {
+  id: ID;
+  customerId: ID;
+  label: string;
+  modelId?: ID;
+  variantId?: ID;
+  bankId?: ID;
+  input: import('../finance/loan').LoanInput;
+  /** Snapshot so later rate changes never alter a quote already given. */
+  result: import('../finance/loan').LoanResult;
+  rounding: import('../finance/loan').RoundingMode;
+  createdAt: Timestamp;
+}

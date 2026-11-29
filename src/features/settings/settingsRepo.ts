@@ -11,7 +11,15 @@ export interface SecuritySettings {
   autoLockMinutes: number;
 }
 
+export interface FinanceSettings {
+  rounding: import('@/core/finance/loan').RoundingMode;
+  defaultRateType: import('@/core/finance/loan').RateType;
+  defaultTenureMonths: number;
+  defaultDownpaymentPct: number;
+}
+
 export interface AppSettings {
+  finance: FinanceSettings;
   profile: ProfileSettings;
   security: SecuritySettings;
   defaultRegion: import('@/core/db/types').PriceRegion;
@@ -21,6 +29,7 @@ export interface AppSettings {
 
 /** Defaults are only a starting point — everything is editable in Settings. */
 export const DEFAULT_SETTINGS: AppSettings = {
+  finance: { rounding: 'nearest', defaultRateType: 'flat', defaultTenureMonths: 108, defaultDownpaymentPct: 10 },
   profile: { name: '', phone: '', dealer: '', branch: '' },
   security: { autoLockMinutes: 5 },
   defaultRegion: 'peninsular',

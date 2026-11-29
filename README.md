@@ -8,7 +8,7 @@ Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kendera
 |---|---|---|
 | 0 | Scaffold, design system, DB + migration, PWA, ujian | ✅ |
 | 1 | PIN + enkripsi, Dashboard, CRM, Katalog Kenderaan, Tetapan asas | ✅ |
-| 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison | ⏳ |
+| 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison, senario loan | ✅ |
 | 3 | WhatsApp assistant, follow-up manager | ⏳ |
 | 4 | Loan tracker, dokumen, sebut harga PDF, komisen | ⏳ |
 | 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
@@ -34,6 +34,7 @@ src/
     crypto/         Web Crypto: AES-GCM 256, PBKDF2-SHA256 (600k)
     security/       vault.ts – PIN, kod pemulihan, lockout
     db/             Dexie schema + migrations, types, decrypt cache
+    finance/loan.ts SATU enjin pengiraan loan (flat HP, reducing, EIR, Rule of 78, reverse)
     money.ts        semua wang = integer SEN
     validation.ts   telefon MY, MyKad, e-mel
     format.ts       tarikh (ms-MY)
@@ -46,6 +47,16 @@ src/
 - **Wang dalam sen** (integer) – tiada ralat float.
 - **Tiada hardcode** harga/kadar: harga kenderaan disimpan sebagai sejarah (`effectiveFrom`) per wilayah; sumber lead, segmen, wilayah lalai dan auto-lock boleh diubah di Tetapan.
 - **Migrations**: jangan ubah versi schema yang sudah dikeluarkan – tambah `version(n)` baharu dalam `core/db/db.ts`.
+
+### Enjin pengiraan loan (`core/finance/loan.ts`)
+- **Flat (sewa beli)**: faedah = pinjaman × kadar × tahun; ansuran = jumlah ÷ bulan. Bayaran terakhir menyerap pembundaran supaya jumlah tepat.
+- **Reducing balance**: anuiti bulanan (kadar/12); jadual amortisasi sebenar, baki akhir = 0.
+- **EIR**: kadar reducing setara (Newton-Raphson + bisection), dipaparkan untuk setiap pengiraan.
+- **Penyelesaian awal**: flat guna rebat Rule of 78 (formula Akta Sewa Beli), reducing guna baki prinsipal. Anggaran sahaja.
+- **Reverse**: bajet ansuran → pinjaman maksimum (ansuran selepas pembundaran tidak melebihi bajet) → deposit diperlukan.
+- **Banding bank**: kadar terkini setiap bank (ikut label, tarikh berkuat kuasa, keadaan kenderaan, julat tempoh); semak had tempoh & margin.
+- Nilai rujukan ujian disahkan secara bebas (formula buku teks + Python). Contoh sebut harga bank sebenar akan ditambah sebagai ujian tambahan.
+- Senario disimpan sebagai **snapshot** – perubahan kadar kemudian tidak mengubah sebut harga yang sudah diberi.
 
 ### Keselamatan
 - Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.

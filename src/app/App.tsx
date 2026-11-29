@@ -1,17 +1,22 @@
+import { lazy } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ConfirmProvider, LoadingState, ToastProvider } from '@/components/ui';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { CustomerDetailPage } from '@/features/customers/CustomerDetailPage';
-import { CustomerFormPage } from '@/features/customers/CustomerFormPage';
-import { CustomersPage } from '@/features/customers/CustomersPage';
 import { SetupScreen, UnlockScreen } from '@/features/security/LockScreen';
 import { VaultProvider, useVault } from '@/features/security/VaultProvider';
-import { SettingsPage } from '@/features/settings/SettingsPage';
 import { useSettings } from '@/features/settings/useSettings';
-import { ModelDetailPage } from '@/features/vehicles/ModelDetailPage';
-import { VehiclesPage } from '@/features/vehicles/VehiclesPage';
 import { AppShell } from './AppShell';
 import { UpdatePrompt } from './UpdatePrompt';
+
+// Route-level code splitting (all chunks are precached by the service worker, so offline still works).
+const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const CustomersPage = lazy(() => import('@/features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })));
+const CustomerFormPage = lazy(() => import('@/features/customers/CustomerFormPage').then((m) => ({ default: m.CustomerFormPage })));
+const CustomerDetailPage = lazy(() => import('@/features/customers/CustomerDetailPage').then((m) => ({ default: m.CustomerDetailPage })));
+const LoanPage = lazy(() => import('@/features/loan/LoanPage').then((m) => ({ default: m.LoanPage })));
+const BanksPage = lazy(() => import('@/features/banks/BanksPage').then((m) => ({ default: m.BanksPage })));
+const VehiclesPage = lazy(() => import('@/features/vehicles/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
+const ModelDetailPage = lazy(() => import('@/features/vehicles/ModelDetailPage').then((m) => ({ default: m.ModelDetailPage })));
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
   const { status, pendingKey } = useVault();
@@ -27,6 +32,8 @@ function Gate() {
           <Route path="customers/new" element={<CustomerFormPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
           <Route path="customers/:id/edit" element={<CustomerFormPage />} />
+          <Route path="loan" element={<LoanPage />} />
+          <Route path="banks" element={<BanksPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />
           <Route path="vehicles/:modelId" element={<ModelDetailPage />} />
           <Route path="settings" element={<SettingsPage />} />
