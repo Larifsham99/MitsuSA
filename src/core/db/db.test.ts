@@ -9,7 +9,7 @@ describe('database schema', () => {
     await d.open();
     expect(d.verno).toBe(CURRENT_SCHEMA_VERSION);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['activities', 'bankRates', 'banks', 'customers', 'documents', 'followUps', 'loanApplications', 'loanScenarios', 'messageTemplates', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
+      ['activities', 'bankRates', 'banks', 'commissions', 'customers', 'documents', 'followUps', 'loanApplications', 'loanScenarios', 'messageTemplates', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
     );
   });
 
@@ -41,6 +41,25 @@ describe('migrations', () => {
     expect(await current.vehicleModels.count()).toBe(1);
     expect(await current.meta.get('vault')).toBeDefined();
     expect(await current.banks.count()).toBe(0);
+  });
+
+  it('v4 → v5 creates expected commissions for delivered customers', async () => {
+    const name = `test-mig5-${Math.random()}`;
+    const old = new Dexie(name);
+    for (const v of [1, 2, 3, 4]) old.version(v).stores(SCHEMA_VERSIONS[v]!);
+    await old.open();
+    const c = { source: 'x', tags: [], createdAt: 1, updatedAt: 1, enc: 'v1.a.b' };
+    await old.table('customers').bulkAdd([
+      { ...c, id: 'd', status: 'delivered', statusChangedAt: new Date(2026, 9, 15).getTime() },
+      { ...c, id: 'l', status: 'lead', statusChangedAt: 1 },
+    ]);
+    await old.table('settings').put({ key: 'commission', value: { defaultAmountSen: 50_000 } });
+    old.close();
+    const current = new MitsuDB(name);
+    await current.open();
+    const rows = await current.commissions.toArray();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ customerId: 'd', amountSen: 50_000, status: 'expected', period: '2026-10' });
   });
 
   it('v2 → v3 converts each nextFollowUpAt into a pending follow-up', async () => {

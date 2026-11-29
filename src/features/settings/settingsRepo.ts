@@ -29,7 +29,20 @@ export interface DocumentChecklist {
   typeIds: string[];
 }
 
+export interface CommissionSettings {
+  /** Default commission per delivered unit; editable per unit. */
+  defaultAmountSen: number;
+}
+
+export interface QuotationSettings {
+  validityDays: number;
+  /** Footer text printed on every quotation. */
+  disclaimer: string;
+}
+
 export interface AppSettings {
+  commission: CommissionSettings;
+  quotation: QuotationSettings;
   documentTypes: DocumentType[];
   documentChecklists: DocumentChecklist[];
   finance: FinanceSettings;
@@ -55,6 +68,11 @@ export const DEFAULT_DOCUMENT_TYPES: DocumentType[] = [
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  commission: { defaultAmountSen: 0 },
+  quotation: {
+    validityDays: 7,
+    disclaimer: 'Sebut harga ini adalah anggaran sahaja dan tertakluk kepada kelulusan bank, harga semasa pengedar serta terma dan syarat. Harga OTR mungkin berubah tanpa notis.',
+  },
   documentTypes: DEFAULT_DOCUMENT_TYPES,
   documentChecklists: [
     { id: 'salaried', name: 'Makan gaji', typeIds: ['mykad', 'license', 'payslip', 'bank_statement', 'ea_be'] },

@@ -12,6 +12,7 @@ import type {
   ID,
 } from '@/core/db/types';
 import { CUSTOMER_STATUS_LABELS } from './customerLabels';
+import { ensureCommission } from '@/features/commissions/commissionRepo';
 
 export type CustomerInput = Omit<CustomerMeta, 'id' | 'createdAt' | 'updatedAt' | 'statusChangedAt'> & CustomerSecure;
 
@@ -68,9 +69,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
       const now = Date.now();
       const record: CustomerRecord = { ...meta, id: newId(), createdAt: now, updatedAt: now, statusChangedAt: now, enc: await encryptJSON(key, secure) };
       const enc = await encryptString(key, 'Pelanggan ditambah');
-      await database.transaction('rw', database.customers, database.activities, async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.commissions, database.settings], async () => {
         await database.customers.add(record);
         await database.activities.add({ id: newId(), customerId: record.id, type: 'created', at: now, enc });
+        if (record.status === 'delivered') await ensureCommission(database, record.id, now);
       });
       return record.id;
     },
@@ -108,9 +110,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
         });
       }
       activities.push({ id: newId(), customerId: id, type: 'updated', at: now, enc: await encryptString(key, 'Maklumat dikemas kini') });
-      await database.transaction('rw', database.customers, database.activities, async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.commissions, database.settings], async () => {
         await database.customers.put(record);
         await database.activities.bulkAdd(activities);
+        if (record.status === 'delivered' && existing.status !== 'delivered') await ensureCommission(database, id, now);
       });
     },
 
@@ -120,9 +123,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
       if (existing.status === status) return;
       const now = Date.now();
       const enc = await encryptString(key, `Status: ${CUSTOMER_STATUS_LABELS[existing.status]} → ${CUSTOMER_STATUS_LABELS[status]}`);
-      await database.transaction('rw', database.customers, database.activities, async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.commissions, database.settings], async () => {
         await database.customers.update(id, { status, updatedAt: now, statusChangedAt: now });
         await database.activities.add({ id: newId(), customerId: id, type: 'status_changed', at: now, enc });
+        if (status === 'delivered') await ensureCommission(database, id, now);
       });
     },
 
@@ -139,8 +143,9 @@ export function createCustomerRepo(database: MitsuDB = db) {
 
     /** Deletes the customer and all related records. */
     async remove(id: ID): Promise<void> {
-      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps, database.loanApplications, database.documents], async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps, database.loanApplications, database.documents, database.commissions], async () => {
         await database.activities.where('customerId').equals(id).delete();
+        await database.commissions.where('customerId').equals(id).delete();
         await database.loanApplications.where('customerId').equals(id).delete();
         await database.documents.where('customerId').equals(id).delete();
         await database.followUps.where('customerId').equals(id).delete();

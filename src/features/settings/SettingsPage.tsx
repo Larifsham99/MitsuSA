@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
 import { normalizeMyPhone } from '@/core/validation';
-import { Badge, Button, Card, LinkButton, PageHeader, PercentField, SelectField, TextField, useConfirm, useToast } from '@/components/ui';
+import { Badge, Button, Card, LinkButton, MoneyField, PageHeader, PercentField, SelectField, TextAreaField, TextField, useConfirm, useToast } from '@/components/ui';
 import { TENURE_OPTIONS } from '@/features/loan/LoanInputs';
 import type { RateType, RoundingMode } from '@/core/finance/loan';
 import { useVault } from '@/features/security/VaultProvider';
@@ -60,6 +60,11 @@ export function SettingsPage() {
   const { info, refresh } = useStorageInfo();
 
   useEffect(() => setProfile(settings.profile), [settings.profile]);
+  // Numeric settings are saved on blur, not on every keystroke.
+  const [dpDraft, setDpDraft] = useState<number | undefined>(settings.finance.defaultDownpaymentPct);
+  const [comDraft, setComDraft] = useState<number | undefined>(settings.commission.defaultAmountSen);
+  useEffect(() => setDpDraft(settings.finance.defaultDownpaymentPct), [settings.finance.defaultDownpaymentPct]);
+  useEffect(() => setComDraft(settings.commission.defaultAmountSen), [settings.commission.defaultAmountSen]);
 
   const save = async <K extends keyof AppSettings>(k: K, v: AppSettings[K], msg = 'Tetapan disimpan') => {
     try {
@@ -136,8 +141,19 @@ export function SettingsPage() {
           <SelectField label="Tempoh lalai" value={settings.finance.defaultTenureMonths} onChange={(e) => save('finance', { ...settings.finance, defaultTenureMonths: Number(e.target.value) })}>
             {TENURE_OPTIONS.map((m) => <option key={m} value={m}>{m / 12} tahun</option>)}
           </SelectField>
-          <PercentField label="Deposit lalai (%)" value={settings.finance.defaultDownpaymentPct}
-            onChange={(v) => { if (v !== undefined && v >= 0 && v < 100) save('finance', { ...settings.finance, defaultDownpaymentPct: v }); }} />
+          <div onBlur={() => { if (dpDraft !== undefined && dpDraft >= 0 && dpDraft < 100 && dpDraft !== settings.finance.defaultDownpaymentPct) save('finance', { ...settings.finance, defaultDownpaymentPct: dpDraft }); }}>
+            <PercentField label="Deposit lalai (%)" value={dpDraft} onChange={setDpDraft} />
+          </div>
+          <div onBlur={() => { if (comDraft !== undefined && comDraft !== settings.commission.defaultAmountSen) save('commission', { defaultAmountSen: comDraft }); }}>
+            <MoneyField label="Komisen lalai per unit (RM)" value={comDraft} onChange={setComDraft} hint="Untuk unit baharu. Boleh diubah setiap unit di halaman Komisen" />
+          </div>
+          <SelectField label="Sebut harga sah selama" value={settings.quotation.validityDays} onChange={(e) => save('quotation', { ...settings.quotation, validityDays: Number(e.target.value) })}>
+            {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} hari</option>)}
+          </SelectField>
+          <div className="sm:col-span-2">
+            <TextAreaField label="Penafian dalam sebut harga" defaultValue={settings.quotation.disclaimer} key={settings.quotation.disclaimer}
+              onBlur={(e) => { if (e.target.value.trim() && e.target.value !== settings.quotation.disclaimer) save('quotation', { ...settings.quotation, disclaimer: e.target.value.trim() }); }} />
+          </div>
           <div className="sm:col-span-2"><LinkButton to="/banks" variant="secondary">Urus bank & kadar faedah</LinkButton></div>
         </div>
       </Section>

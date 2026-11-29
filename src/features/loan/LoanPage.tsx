@@ -15,6 +15,7 @@ import { ReverseTab } from './ReverseTab';
 import { SaveScenarioDialog } from './SaveScenarioDialog';
 import { ScheduleDialog } from './ScheduleDialog';
 import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
+import { useQuotation } from '@/features/quotations/useQuotation';
 import { formFromScenario, initialLoanForm, toLoanInput, type LoanFormState } from './loanForm';
 
 type Tab = 'calc' | 'reverse' | 'compare';
@@ -73,6 +74,7 @@ export function LoanPage() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [waOpen, setWaOpen] = useState(false);
+  const quotation = useQuotation();
 
   const setTab = (t: Tab) => {
     const p = new URLSearchParams(params);
@@ -122,7 +124,8 @@ export function LoanPage() {
           )}
           <div id="loan-result" className="scroll-mt-20 lg:sticky lg:top-6 lg:self-start">
             {input && result ? (
-              <ResultPanel input={input} result={result} incomeSen={customer?.monthlyIncomeSen} onSchedule={() => setScheduleOpen(true)} onSave={() => setSaveOpen(true)} onWhatsApp={() => setWaOpen(true)} />
+              <ResultPanel input={input} result={result} incomeSen={customer?.monthlyIncomeSen} onSchedule={() => setScheduleOpen(true)} onSave={() => setSaveOpen(true)} onWhatsApp={() => setWaOpen(true)} pdfBusy={quotation.busy}
+                onPdf={() => quotation.run({ customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : undefined, vehicle: { model: model?.name, variant: variant?.name }, loan: { input, result }, bankName })} />
             ) : (
               <Card className="p-6 text-center text-sm text-slate-500">Lengkapkan harga, deposit dan kadar untuk melihat ansuran.</Card>
             )}

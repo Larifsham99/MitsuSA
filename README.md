@@ -11,7 +11,7 @@ Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kendera
 | 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison, senario loan | ✅ |
 | 3 | WhatsApp assistant (template + composer), follow-up manager | ✅ |
 | 4A | Loan tracker, document manager | ✅ |
-| 4B | Sebut harga PDF, komisen | ⏳ |
+| 4B | Sebut harga PDF, komisen (versi ringkas) | ✅ |
 | 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
 
 ## Arahan
@@ -74,6 +74,11 @@ src/
 - Senarai semak dokumen & jenis dokumen boleh diubah di Tetapan.
 - ⚠️ Jangan guna Dexie `modify()`/`update()` pada jadual `documents` – ia merosakkan `ArrayBuffer` (ada ujian regresi). Guna `patchDocuments()`.
 - ⚠️ Jangan panggil Web Crypto di dalam transaksi Dexie – enkrip dahulu, kemudian tulis (jika tidak: `PrematureCommitError`).
+
+### Sebut harga & komisen (Fasa 4B – versi ringkas)
+- **Sebut harga PDF** (jsPDF, dimuat hanya bila diperlukan): dari kalkulator atau senario yang disimpan. Nombor berturutan setiap tahun (Q2026-0001). Tempoh sah laku & teks penafian boleh diubah di Tetapan. Setiap PDF direkod dalam timeline pelanggan.
+- **Komisen**: satu jumlah lalai per unit (Tetapan). Rekod dicipta automatik bila pelanggan ditanda *Diserahkan* (sekali sahaja), boleh diubah jumlah setiap unit, ditanda *Diterima*. Ringkasan bulanan.
+- Ciri lanjutan (bonus sasaran, peratus, ikut model) sengaja belum dibina – tambah bila perlu.
 
 ### Keselamatan
 - Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.

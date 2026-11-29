@@ -21,6 +21,7 @@ const TemplatesPage = lazy(() => import('@/features/whatsapp/TemplatesPage').the
 const MorePage = lazy(() => import('./MorePage').then((m) => ({ default: m.MorePage })));
 const ApplicationsPage = lazy(() => import('@/features/applications/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })));
 const ApplicationDetailPage = lazy(() => import('@/features/applications/ApplicationDetailPage').then((m) => ({ default: m.ApplicationDetailPage })));
+const CommissionsPage = lazy(() => import('@/features/commissions/CommissionsPage').then((m) => ({ default: m.CommissionsPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
@@ -42,6 +43,7 @@ function Gate() {
           <Route path="more" element={<MorePage />} />
           <Route path="loan" element={<LoanPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
+          <Route path="commissions" element={<CommissionsPage />} />
           <Route path="applications/:id" element={<ApplicationDetailPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />

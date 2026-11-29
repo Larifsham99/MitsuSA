@@ -111,7 +111,7 @@ test('share loan estimate from the calculator without a customer', async ({ page
   await page.goto('./#/loan');
   await page.getByLabel(/Harga OTR/).fill('100000');
   await page.getByLabel(/Kadar flat/).fill('2.5');
-  await page.getByRole('button', { name: 'Hantar anggaran melalui WhatsApp' }).click();
+  await page.getByRole('button', { name: 'WhatsApp', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByLabel('Mesej WhatsApp')).toHaveValue(/Ansuran bulanan: RM/);
   expect(await dlg.getByTestId('open-whatsapp').getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?text=/);

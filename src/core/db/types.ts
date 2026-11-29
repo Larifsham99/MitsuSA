@@ -286,3 +286,19 @@ export interface DocumentRecord {
 }
 
 export type DocumentInfo = Omit<DocumentRecord, 'metaEnc' | 'data'> & DocumentSecure;
+
+// ───────────── Commissions (v5) ─────────────
+
+export type CommissionStatus = 'expected' | 'received';
+
+export interface Commission {
+  id: ID;
+  customerId: ID;
+  amountSen: number;
+  status: CommissionStatus;
+  /** Delivery month "YYYY-MM" (for monthly totals). */
+  period: string;
+  receivedAt?: Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}

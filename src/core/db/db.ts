@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type {
   ActivityRecord,
+  Commission,
   Bank,
   BankRate,
   LoanScenario,
@@ -49,7 +50,29 @@ export const SCHEMA_VERSIONS: Record<number, Record<string, string>> = {
     loanApplications: 'id, customerId, bankId, status, updatedAt, [customerId+createdAt]',
     documents: 'id, customerId, applicationId, typeId, createdAt',
   },
+  // v5 (Fasa 4B): simple commission tracker.
+  5: {
+    commissions: 'id, &customerId, period, status',
+  },
 };
+
+export function periodOf(t: number): string {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** v4 → v5: customers already delivered get an expected commission (default amount from settings, else 0). */
+export async function migrateV5(tx: Transaction): Promise<void> {
+  const setting = (await tx.table<SettingRecord>('settings').get('commission'))?.value as { defaultAmountSen?: number } | undefined;
+  const amountSen = setting?.defaultAmountSen ?? 0;
+  const now = Date.now();
+  const rows: Commission[] = [];
+  await tx.table<CustomerRecord>('customers').each((c) => {
+    if (c.status !== 'delivered') return;
+    rows.push({ id: newId(), customerId: c.id, amountSen, status: 'expected', period: periodOf(c.statusChangedAt), createdAt: now, updatedAt: now });
+  });
+  if (rows.length) await tx.table<Commission>('commissions').bulkAdd(rows);
+}
 
 /** v2 → v3: each customer's single `nextFollowUpAt` becomes a pending follow-up row. */
 export async function migrateV3(tx: Transaction): Promise<void> {
@@ -79,6 +102,7 @@ export class MitsuDB extends Dexie {
   messageTemplates!: EntityTable<MessageTemplate, 'id'>;
   loanApplications!: EntityTable<LoanApplicationRecord, 'id'>;
   documents!: EntityTable<DocumentRecord, 'id'>;
+  commissions!: EntityTable<Commission, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -86,6 +110,7 @@ export class MitsuDB extends Dexie {
     this.version(2).stores(SCHEMA_VERSIONS[2]!);
     this.version(3).stores(SCHEMA_VERSIONS[3]!).upgrade(migrateV3);
     this.version(4).stores(SCHEMA_VERSIONS[4]!);
+    this.version(5).stores(SCHEMA_VERSIONS[5]!).upgrade(migrateV5);
   }
 }
 
