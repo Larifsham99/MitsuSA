@@ -1,10 +1,12 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import type {
   ActivityRecord,
   Bank,
   BankRate,
   LoanScenario,
   CustomerRecord,
+  FollowUpRecord,
+  MessageTemplate,
   MetaRecord,
   SettingRecord,
   VehicleModel,
@@ -35,7 +37,23 @@ export const SCHEMA_VERSIONS: Record<number, Record<string, string>> = {
     bankRates: 'id, bankId, active, effectiveFrom',
     loanScenarios: 'id, customerId, createdAt, [customerId+createdAt]',
   },
+  // v3 (Fasa 3): follow-ups as first-class records, WhatsApp templates.
+  3: {
+    followUps: 'id, customerId, status, dueAt, [status+dueAt], [customerId+status]',
+    messageTemplates: 'id, category, sortOrder',
+  },
 };
+
+/** v2 → v3: each customer's single `nextFollowUpAt` becomes a pending follow-up row. */
+export async function migrateV3(tx: Transaction): Promise<void> {
+  const now = Date.now();
+  const rows: FollowUpRecord[] = [];
+  await tx.table<CustomerRecord>('customers').each((c) => {
+    if (c.nextFollowUpAt === undefined) return;
+    rows.push({ id: newId(), customerId: c.id, type: 'other', status: 'pending', dueAt: c.nextFollowUpAt, createdAt: now, updatedAt: now });
+  });
+  if (rows.length) await tx.table<FollowUpRecord>('followUps').bulkAdd(rows);
+}
 
 export const CURRENT_SCHEMA_VERSION = Math.max(...Object.keys(SCHEMA_VERSIONS).map(Number));
 
@@ -50,12 +68,14 @@ export class MitsuDB extends Dexie {
   banks!: EntityTable<Bank, 'id'>;
   bankRates!: EntityTable<BankRate, 'id'>;
   loanScenarios!: EntityTable<LoanScenario, 'id'>;
+  followUps!: EntityTable<FollowUpRecord, 'id'>;
+  messageTemplates!: EntityTable<MessageTemplate, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
     this.version(1).stores(SCHEMA_VERSIONS[1]!);
     this.version(2).stores(SCHEMA_VERSIONS[2]!);
-    // Future: this.version(3).stores({...}).upgrade(async (tx) => { ... });
+    this.version(3).stores(SCHEMA_VERSIONS[3]!).upgrade(migrateV3);
   }
 }
 

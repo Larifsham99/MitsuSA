@@ -9,7 +9,7 @@ Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kendera
 | 0 | Scaffold, design system, DB + migration, PWA, ujian | ✅ |
 | 1 | PIN + enkripsi, Dashboard, CRM, Katalog Kenderaan, Tetapan asas | ✅ |
 | 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison, senario loan | ✅ |
-| 3 | WhatsApp assistant, follow-up manager | ⏳ |
+| 3 | WhatsApp assistant (template + composer), follow-up manager | ✅ |
 | 4 | Loan tracker, dokumen, sebut harga PDF, komisen | ⏳ |
 | 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
 
@@ -57,6 +57,13 @@ src/
 - **Banding bank**: kadar terkini setiap bank (ikut label, tarikh berkuat kuasa, keadaan kenderaan, julat tempoh); semak had tempoh & margin.
 - Nilai rujukan ujian disahkan secara bebas (formula buku teks + Python). Contoh sebut harga bank sebenar akan ditambah sebagai ujian tambahan.
 - Senario disimpan sebagai **snapshot** – perubahan kadar kemudian tidak mengubah sebut harga yang sudah diberi.
+
+### WhatsApp & follow-up (Fasa 3)
+- **Follow-up** ialah rekod tersendiri (jenis, tarikh, nota/hasil terenkrip, status). `customers.nextFollowUpAt` dikemas kini automatik = follow-up tertunda terawal (untuk senarai & susunan).
+- Migration v2→v3 menukar tarikh follow-up lama kepada rekod follow-up.
+- **Template** guna `{{pembolehubah}}` (nama, model, ansuran, nama SA, dll.). Nilai loan datang daripada enjin pengiraan / senario yang disimpan. Maklumat yang tiada dipaparkan sebagai `[nama]` dengan amaran.
+- Mesej dibuka melalui `https://wa.me/<no>?text=…` – percuma, tiada API. Setiap mesej direkod dalam timeline pelanggan.
+- Template lalai hanya titik mula – boleh diedit, dipadam, dan dipulihkan.
 
 ### Keselamatan
 - Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.

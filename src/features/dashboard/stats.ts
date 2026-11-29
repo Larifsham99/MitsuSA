@@ -1,4 +1,4 @@
-import { CUSTOMER_STATUSES, type Customer, type CustomerStatus } from '@/core/db/types';
+import { CUSTOMER_STATUSES, type Customer, type CustomerStatus, type FollowUp } from '@/core/db/types';
 import { endOfDay, startOfDay, startOfMonth } from '@/core/format';
 
 export interface DashboardStats {
@@ -6,15 +6,15 @@ export interface DashboardStats {
   newThisMonth: number;
   inProgress: number; // booking → approved
   deliveredThisMonth: number;
-  overdue: Customer[];
-  dueToday: Customer[];
+  overdue: FollowUp[];
+  dueToday: FollowUp[];
   upcomingWeek: number;
   pipeline: { status: CustomerStatus; count: number }[];
   conversionRate: number | null; // delivered / (delivered + lost)
 }
 
-/** Pure, testable dashboard metrics from the shared customer data. */
-export function computeDashboardStats(customers: Customer[], now = Date.now()): DashboardStats {
+/** Pure, testable dashboard metrics from the shared customer & follow-up data. */
+export function computeDashboardStats(customers: Customer[], followUps: FollowUp[], now = Date.now()): DashboardStats {
   const som = startOfMonth(now);
   const sod = startOfDay(now);
   const eod = endOfDay(now);
@@ -25,21 +25,24 @@ export function computeDashboardStats(customers: Customer[], now = Date.now()): 
   const counts = new Map<CustomerStatus, number>();
   let delivered = 0;
   let lost = 0;
-  const overdue: Customer[] = [];
-  const dueToday: Customer[] = [];
+  const overdue: FollowUp[] = [];
+  const dueToday: FollowUp[] = [];
   let upcomingWeek = 0;
 
   for (const c of customers) {
     counts.set(c.status, (counts.get(c.status) ?? 0) + 1);
     if (c.status === 'delivered') delivered++;
     if (c.status === 'lost') lost++;
-    if (c.nextFollowUpAt !== undefined && !closed.has(c.status)) {
-      if (c.nextFollowUpAt < sod) overdue.push(c);
-      else if (c.nextFollowUpAt <= eod) dueToday.push(c);
-      else if (c.nextFollowUpAt < week) upcomingWeek++;
-    }
   }
-  overdue.sort((a, b) => a.nextFollowUpAt! - b.nextFollowUpAt!);
+  // All pending follow-ups count (incl. after-sales calls for delivered customers).
+  for (const f of followUps) {
+    if (f.status !== 'pending') continue;
+    if (f.dueAt < sod) overdue.push(f);
+    else if (f.dueAt <= eod) dueToday.push(f);
+    else if (f.dueAt < week) upcomingWeek++;
+  }
+  overdue.sort((a, b) => a.dueAt - b.dueAt);
+  dueToday.sort((a, b) => a.dueAt - b.dueAt);
 
   return {
     activeCount: customers.filter((c) => !closed.has(c.status)).length,

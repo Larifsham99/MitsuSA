@@ -1,8 +1,8 @@
-import { CalendarClock, MessageCircle, MessagesSquare, Pencil, Phone, PhoneCall, StickyNote, Trash2, Users, X } from 'lucide-react';
+import { MessageCircle, MessagesSquare, Pencil, Phone, PhoneCall, StickyNote, Trash2, Users, } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CUSTOMER_STATUSES, type ActivityType, type CustomerStatus } from '@/core/db/types';
-import { formatDate, formatDateTime, fromDateInput, toDateInput } from '@/core/format';
+import { formatDate, formatDateTime } from '@/core/format';
 import { formatRM } from '@/core/money';
 import { formatMyKad, formatMyPhone } from '@/core/validation';
 import { AnchorButton, Badge, Button, Card, CardHeader, EmptyState, ErrorState, LinkButton, LoadingState, PageHeader, SelectField, cn, useConfirm, useToast } from '@/components/ui';
@@ -10,9 +10,11 @@ import { useKey } from '@/features/security/VaultProvider';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { ACTIVITY_LABELS, CUSTOMER_STATUS_LABELS } from './customerLabels';
 import { customerRepo } from './customerRepo';
-import { Avatar, FollowUpChip, StatusBadge, interestLabel } from './components';
+import { Avatar, StatusBadge, interestLabel } from './components';
 import { useActivities, useCustomer } from './hooks';
 import { ScenarioCard } from '@/features/loan/ScenarioCard';
+import { CustomerFollowUpCard } from '@/features/followups/CustomerFollowUpCard';
+import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   if (value === undefined || value === null || value === '') return null;
@@ -37,6 +39,8 @@ const ACTIVITY_DOT: Partial<Record<ActivityType, string>> = {
   meeting: 'bg-violet-500',
   note: 'bg-amber-500',
   follow_up_set: 'bg-navy-500',
+  follow_up_done: 'bg-emerald-600',
+  whatsapp: 'bg-[#25d366]',
 };
 
 export function CustomerDetailPage() {
@@ -52,6 +56,7 @@ export function CustomerDetailPage() {
   const [noteType, setNoteType] = useState<(typeof NOTE_TYPES)[number]['value']>('note');
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
 
   if (error) return <ErrorState message={error} />;
   if (loading) return <LoadingState />;
@@ -98,7 +103,6 @@ export function CustomerDetailPage() {
   };
 
   const interest = interestLabel(customer, catalog);
-  const waLink = `https://wa.me/${customer.phone}`;
 
   return (
     <div className="space-y-4">
@@ -127,7 +131,7 @@ export function CustomerDetailPage() {
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <AnchorButton href={`tel:+${customer.phone}`} variant="secondary" block icon={<Phone className="size-4" />}>Telefon</AnchorButton>
-          <AnchorButton href={waLink} target="_blank" rel="noopener noreferrer" variant="secondary" block icon={<MessageCircle className="size-4 text-emerald-600" />}>WhatsApp</AnchorButton>
+          <Button variant="secondary" block icon={<MessageCircle className="size-4 text-emerald-600" />} onClick={() => setWaOpen(true)}>WhatsApp</Button>
         </div>
       </Card>
 
@@ -143,32 +147,11 @@ export function CustomerDetailPage() {
           <p className="mt-2 text-xs text-slate-500">Sejak {formatDate(customer.statusChangedAt)}</p>
         </Card>
 
-        <Card className="p-4">
-          <label htmlFor="followup" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
-            <CalendarClock className="size-4" /> Follow-up seterusnya
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="followup"
-              type="date"
-              value={toDateInput(customer.nextFollowUpAt)}
-              onChange={(e) => {
-                const t = fromDateInput(e.target.value);
-                if (t !== undefined) run(() => customerRepo.setFollowUp(key, customer.id, t), 'Follow-up ditetapkan');
-              }}
-              className="block h-11 flex-1 rounded-xl border-0 px-3 text-[15px] ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-navy-500 focus:outline-none"
-            />
-            {customer.nextFollowUpAt && (
-              <Button variant="secondary" size="icon" aria-label="Batal follow-up" onClick={() => run(() => customerRepo.setFollowUp(key, customer.id, undefined), 'Follow-up dibatalkan')}>
-                <X className="size-4" />
-              </Button>
-            )}
-          </div>
-          <div className="mt-2 min-h-4">{customer.nextFollowUpAt ? <FollowUpChip at={customer.nextFollowUpAt} /> : <span className="text-xs text-slate-500">Tiada follow-up dijadualkan</span>}</div>
-        </Card>
+        <CustomerFollowUpCard customer={customer} />
       </div>
 
       <ScenarioCard customerId={customer.id} />
+      <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

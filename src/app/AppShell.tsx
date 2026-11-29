@@ -1,4 +1,6 @@
-import { Calculator, Car, LayoutDashboard, Lock, Settings, Users, type LucideIcon } from 'lucide-react';
+import { Building2, Calculator, CalendarCheck, Car, FileText, LayoutDashboard, Lock, Menu, Settings, Users, type LucideIcon } from 'lucide-react';
+import { useEffect } from 'react';
+import { templateRepo } from '@/features/whatsapp/templateRepo';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { LoadingState, cn } from '@/components/ui';
@@ -7,16 +9,32 @@ import { useVault } from '@/features/security/VaultProvider';
 
 interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean }
 
+/** Desktop sidebar: everything. */
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Utama', icon: LayoutDashboard, end: true },
   { to: '/customers', label: 'Pelanggan', icon: Users },
+  { to: '/followups', label: 'Follow-up', icon: CalendarCheck },
   { to: '/loan', label: 'Loan', icon: Calculator },
   { to: '/vehicles', label: 'Katalog', icon: Car },
+  { to: '/templates', label: 'Template WhatsApp', icon: FileText },
+  { to: '/banks', label: 'Bank & kadar', icon: Building2 },
   { to: '/settings', label: 'Tetapan', icon: Settings },
+];
+
+/** Mobile bottom bar: the daily essentials; the rest lives under "Lagi". */
+const MOBILE_ITEMS: NavItem[] = [
+  { to: '/', label: 'Utama', icon: LayoutDashboard, end: true },
+  { to: '/customers', label: 'Pelanggan', icon: Users },
+  { to: '/followups', label: 'Follow-up', icon: CalendarCheck },
+  { to: '/loan', label: 'Loan', icon: Calculator },
+  { to: '/more', label: 'Lagi', icon: Menu },
 ];
 
 export function AppShell() {
   const { lock } = useVault();
+  useEffect(() => {
+    templateRepo.ensureDefaults().catch(() => undefined);
+  }, []);
   return (
     <div className="min-h-dvh lg:flex">
       {/* Desktop sidebar */}
@@ -64,7 +82,7 @@ export function AppShell() {
         {/* Mobile bottom nav */}
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pb-safe lg:hidden" aria-label="Navigasi utama">
           <div className="grid grid-cols-5">
-            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            {MOBILE_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}

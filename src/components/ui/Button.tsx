@@ -3,7 +3,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from './cn';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'navy';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'navy' | 'whatsapp';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const variants: Record<Variant, string> = {
@@ -12,6 +12,7 @@ const variants: Record<Variant, string> = {
   secondary: 'bg-white text-navy-900 ring-1 ring-inset ring-slate-300 hover:bg-slate-50',
   ghost: 'text-navy-800 hover:bg-slate-100',
   danger: 'bg-white text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-50',
+  whatsapp: 'bg-[#1f9d55] text-white hover:bg-[#188a49] active:bg-[#188a49] shadow-sm',
 };
 
 const sizes: Record<Size, string> = {

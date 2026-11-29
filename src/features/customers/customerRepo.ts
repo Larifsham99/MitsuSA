@@ -126,19 +126,6 @@ export function createCustomerRepo(database: MitsuDB = db) {
       });
     },
 
-    async setFollowUp(key: CryptoKey, id: ID, at: number | undefined): Promise<void> {
-      const now = Date.now();
-      const summary = at
-        ? `Follow-up ditetapkan: ${new Date(at).toLocaleDateString('ms-MY', { dateStyle: 'medium' })}`
-        : 'Follow-up dibatalkan';
-      const enc = await encryptString(key, summary);
-      await database.transaction('rw', database.customers, database.activities, async () => {
-        // Dexie: setting a key to undefined removes it from the record.
-        await database.customers.update(id, { nextFollowUpAt: at, updatedAt: now });
-        await database.activities.add({ id: newId(), customerId: id, type: 'follow_up_set', at: now, enc });
-      });
-    },
-
     async addNote(key: CryptoKey, id: ID, type: Extract<ActivityType, 'note' | 'call' | 'meeting'>, text: string) {
       if (!text.trim()) throw new Error('Catatan kosong');
       const now = Date.now();
@@ -152,8 +139,9 @@ export function createCustomerRepo(database: MitsuDB = db) {
 
     /** Deletes the customer and all related records. */
     async remove(id: ID): Promise<void> {
-      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios], async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps], async () => {
         await database.activities.where('customerId').equals(id).delete();
+        await database.followUps.where('customerId').equals(id).delete();
         await database.loanScenarios.where('customerId').equals(id).delete();
         await database.customers.delete(id);
       });

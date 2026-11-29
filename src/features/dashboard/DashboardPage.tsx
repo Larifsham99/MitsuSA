@@ -1,13 +1,16 @@
 import { ArrowRight, CalendarCheck2, Car, CheckCircle2, ClipboardList, TrendingUp, UserPlus, Users, type LucideIcon } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import type { FollowUp } from '@/core/db/types';
 import { Link } from 'react-router-dom';
 import { formatDate, formatDateTime } from '@/core/format';
 import { Card, CardHeader, EmptyState, ErrorState, LinkButton, ListSkeleton, cn } from '@/components/ui';
 import { ACTIVITY_LABELS, CUSTOMER_STATUS_LABELS } from '@/features/customers/customerLabels';
-import { CustomerRow } from '@/features/customers/components';
 import { useActivities, useCustomers } from '@/features/customers/hooks';
 import { useSettings } from '@/features/settings/useSettings';
-import { useCatalog } from '@/features/vehicles/hooks';
+import { CompleteFollowUpDialog } from '@/features/followups/FollowUpDialogs';
+import { FollowUpItem } from '@/features/followups/FollowUpItem';
+import { useFollowUps } from '@/features/followups/hooks';
+import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 import { computeDashboardStats } from './stats';
 
 function greeting(h: number) {
@@ -35,9 +38,11 @@ export function DashboardPage() {
   const { data: customers, error } = useCustomers();
   const { data: activities } = useActivities(undefined, 8);
   const settings = useSettings();
-  const catalog = useCatalog();
-  const stats = useMemo(() => (customers ? computeDashboardStats(customers) : undefined), [customers]);
-  const nameById = useMemo(() => new Map((customers ?? []).map((c) => [c.id, c.name])), [customers]);
+  const { data: followUps } = useFollowUps({ closedLimit: 0 });
+  const stats = useMemo(() => (customers && followUps ? computeDashboardStats(customers, followUps) : undefined), [customers, followUps]);
+  const byId = useMemo(() => new Map((customers ?? []).map((c) => [c.id, c])), [customers]);
+  const [completing, setCompleting] = useState<FollowUp>();
+  const [wa, setWa] = useState<FollowUp>();
   const now = new Date();
   const firstName = settings.profile.name.split(' ')[0];
 
@@ -84,14 +89,16 @@ export function DashboardPage() {
               <CardHeader
                 title="Follow-up hari ini"
                 subtitle={`${stats.overdue.length} tertunggak · ${stats.dueToday.length} hari ini · ${stats.upcomingWeek} minggu ini`}
-                action={<Link to="/customers?status=active" className="text-xs font-semibold text-navy-700">Semua</Link>}
+                action={<Link to="/followups" className="text-xs font-semibold text-navy-700">Semua</Link>}
               />
               {stats.overdue.length + stats.dueToday.length === 0 ? (
                 <EmptyState icon={CalendarCheck2} title="Semua beres" description="Tiada follow-up untuk hari ini." className="py-8" />
               ) : (
-                <div className="divide-y divide-slate-100 border-t border-slate-100" data-testid="followup-list">
-                  {[...stats.overdue, ...stats.dueToday].slice(0, 6).map((c) => <CustomerRow key={c.id} customer={c} catalog={catalog} />)}
-                </div>
+                <ul className="divide-y divide-slate-100 border-t border-slate-100" data-testid="followup-list">
+                  {[...stats.overdue, ...stats.dueToday].slice(0, 6).map((f) => (
+                    <FollowUpItem key={f.id} followUp={f} customer={byId.get(f.customerId)} onComplete={setCompleting} onWhatsApp={setWa} />
+                  ))}
+                </ul>
               )}
             </Card>
 
@@ -126,7 +133,7 @@ export function DashboardPage() {
                   <li key={a.id}>
                     <Link to={`/customers/${a.customerId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm"><b className="text-navy-900">{nameById.get(a.customerId) ?? 'Pelanggan'}</b> · {a.summary}</p>
+                        <p className="truncate text-sm"><b className="text-navy-900">{byId.get(a.customerId)?.name ?? 'Pelanggan'}</b> · {a.summary}</p>
                         <p className="text-xs text-slate-500">{ACTIVITY_LABELS[a.type]} · {formatDateTime(a.at)}</p>
                       </div>
                       <ArrowRight className="size-4 shrink-0 text-slate-300" />
@@ -138,6 +145,8 @@ export function DashboardPage() {
           </Card>
         </>
       )}
+      <CompleteFollowUpDialog followUp={completing} onClose={() => setCompleting(undefined)} />
+      <WhatsAppComposer open={!!wa} onClose={() => setWa(undefined)} customer={wa ? byId.get(wa.customerId) : undefined} followUp={wa} />
     </div>
   );
 }

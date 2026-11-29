@@ -16,6 +16,9 @@ const LoanPage = lazy(() => import('@/features/loan/LoanPage').then((m) => ({ de
 const BanksPage = lazy(() => import('@/features/banks/BanksPage').then((m) => ({ default: m.BanksPage })));
 const VehiclesPage = lazy(() => import('@/features/vehicles/VehiclesPage').then((m) => ({ default: m.VehiclesPage })));
 const ModelDetailPage = lazy(() => import('@/features/vehicles/ModelDetailPage').then((m) => ({ default: m.ModelDetailPage })));
+const FollowUpsPage = lazy(() => import('@/features/followups/FollowUpsPage').then((m) => ({ default: m.FollowUpsPage })));
+const TemplatesPage = lazy(() => import('@/features/whatsapp/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
+const MorePage = lazy(() => import('./MorePage').then((m) => ({ default: m.MorePage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
@@ -32,6 +35,9 @@ function Gate() {
           <Route path="customers/new" element={<CustomerFormPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
           <Route path="customers/:id/edit" element={<CustomerFormPage />} />
+          <Route path="followups" element={<FollowUpsPage />} />
+          <Route path="templates" element={<TemplatesPage />} />
+          <Route path="more" element={<MorePage />} />
           <Route path="loan" element={<LoanPage />} />
           <Route path="banks" element={<BanksPage />} />
           <Route path="vehicles" element={<VehiclesPage />} />

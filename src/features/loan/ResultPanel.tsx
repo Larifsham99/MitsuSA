@@ -1,4 +1,4 @@
-import { CalendarRange, Save } from 'lucide-react';
+import { CalendarRange, MessageCircle, Save } from 'lucide-react';
 import { formatPct, type LoanInput, type LoanResult } from '@/core/finance/loan';
 import { formatRM } from '@/core/money';
 import { Button, Card } from '@/components/ui';
@@ -12,7 +12,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-export function ResultPanel({ input, result, incomeSen, onSchedule, onSave }: { input: LoanInput; result: LoanResult; incomeSen?: number; onSchedule: () => void; onSave: () => void }) {
+export function ResultPanel({ input, result, incomeSen, onSchedule, onSave, onWhatsApp }: { input: LoanInput; result: LoanResult; incomeSen?: number; onSchedule: () => void; onSave: () => void; onWhatsApp: () => void }) {
   const ratio = incomeSen ? (result.monthlySen / incomeSen) * 100 : undefined;
   return (
     <Card className="overflow-hidden">
@@ -39,6 +39,7 @@ export function ResultPanel({ input, result, incomeSen, onSchedule, onSave }: { 
       <div className="grid grid-cols-2 gap-2 p-4">
         <Button variant="secondary" icon={<CalendarRange className="size-4" />} onClick={onSchedule}>Jadual bayaran</Button>
         <Button icon={<Save className="size-4" />} onClick={onSave}>Simpan senario</Button>
+        <Button variant="secondary" className="col-span-2" icon={<MessageCircle className="size-4 text-emerald-600" />} onClick={onWhatsApp}>Hantar anggaran melalui WhatsApp</Button>
       </div>
     </Card>
   );

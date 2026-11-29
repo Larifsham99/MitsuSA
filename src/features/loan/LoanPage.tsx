@@ -14,6 +14,7 @@ import { ResultPanel } from './ResultPanel';
 import { ReverseTab } from './ReverseTab';
 import { SaveScenarioDialog } from './SaveScenarioDialog';
 import { ScheduleDialog } from './ScheduleDialog';
+import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 import { formFromScenario, initialLoanForm, toLoanInput, type LoanFormState } from './loanForm';
 
 type Tab = 'calc' | 'reverse' | 'compare';
@@ -71,6 +72,7 @@ export function LoanPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
 
   const setTab = (t: Tab) => {
     const p = new URLSearchParams(params);
@@ -81,6 +83,11 @@ export function LoanPage() {
   const model = s.modelId ? catalog?.modelById.get(s.modelId) : undefined;
   const variant = s.variantId ? catalog?.variantById.get(s.variantId) : undefined;
   const bankRate = s.bankRateId ? banks?.rates.find((r) => r.id === s.bankRateId) : undefined;
+  const bankName = bankRate ? banks?.bankById.get(bankRate.bankId)?.name : undefined;
+  const waLoan = useMemo(
+    () => (input && result ? { input, result, modelId: s.modelId || undefined, variantId: s.variantId || undefined, bankName } : undefined),
+    [input && JSON.stringify(input), result, s.modelId, s.variantId, bankName], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const label = [model?.name, variant?.name, `${s.tenureMonths / 12} thn`, bankRate && banks?.bankById.get(bankRate.bankId)?.name].filter(Boolean).join(' · ');
 
   return (
@@ -114,7 +121,7 @@ export function LoanPage() {
           )}
           <div id="loan-result" className="scroll-mt-20 lg:sticky lg:top-6 lg:self-start">
             {input && result ? (
-              <ResultPanel input={input} result={result} incomeSen={customer?.monthlyIncomeSen} onSchedule={() => setScheduleOpen(true)} onSave={() => setSaveOpen(true)} />
+              <ResultPanel input={input} result={result} incomeSen={customer?.monthlyIncomeSen} onSchedule={() => setScheduleOpen(true)} onSave={() => setSaveOpen(true)} onWhatsApp={() => setWaOpen(true)} />
             ) : (
               <Card className="p-6 text-center text-sm text-slate-500">Lengkapkan harga, deposit dan kadar untuk melihat ansuran.</Card>
             )}
@@ -130,6 +137,7 @@ export function LoanPage() {
           <SaveScenarioDialog open={saveOpen} onClose={() => setSaveOpen(false)} input={input} opts={opts}
             defaultCustomerId={s.customerId || customer?.id || ''} defaultLabel={label}
             modelId={s.modelId} variantId={s.variantId} bankId={bankRate?.bankId} />
+          {waLoan && <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer ?? undefined} loan={waLoan} />}
         </>
       )}
     </div>

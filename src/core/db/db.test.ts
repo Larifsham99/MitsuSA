@@ -9,7 +9,7 @@ describe('database schema', () => {
     await d.open();
     expect(d.verno).toBe(CURRENT_SCHEMA_VERSION);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['activities', 'bankRates', 'banks', 'customers', 'loanScenarios', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
+      ['activities', 'bankRates', 'banks', 'customers', 'followUps', 'loanScenarios', 'messageTemplates', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
     );
   });
 
@@ -41,5 +41,24 @@ describe('migrations', () => {
     expect(await current.vehicleModels.count()).toBe(1);
     expect(await current.meta.get('vault')).toBeDefined();
     expect(await current.banks.count()).toBe(0);
+  });
+
+  it('v2 → v3 converts each nextFollowUpAt into a pending follow-up', async () => {
+    const name = `test-mig3-${Math.random()}`;
+    const v2 = new Dexie(name);
+    v2.version(1).stores(SCHEMA_VERSIONS[1]!);
+    v2.version(2).stores(SCHEMA_VERSIONS[2]!);
+    await v2.open();
+    const c = { status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, enc: 'v1.a.b' };
+    await v2.table('customers').bulkAdd([{ ...c, id: 'a', nextFollowUpAt: 1000 }, { ...c, id: 'b' }]);
+    v2.close();
+
+    const current = new MitsuDB(name);
+    await current.open();
+    const fus = await current.followUps.toArray();
+    expect(fus).toHaveLength(1);
+    expect(fus[0]).toMatchObject({ customerId: 'a', dueAt: 1000, status: 'pending', type: 'other' });
+    expect(fus[0]!.enc).toBeUndefined();
+    expect((await current.customers.get('a'))?.nextFollowUpAt).toBe(1000);
   });
 });

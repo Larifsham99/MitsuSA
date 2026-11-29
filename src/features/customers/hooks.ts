@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { db } from '@/core/db/db';
-import { cacheKey, cachedDecrypt } from '@/core/db/decryptCache';
-import type { Activity, ActivityRecord, Customer, CustomerRecord, ID } from '@/core/db/types';
+import { cachedDecrypt } from '@/core/db/decryptCache';
+import { decryptJSON, decryptString } from '@/core/crypto/crypto';
+import type { Activity, ActivityRecord, Customer, CustomerRecord, CustomerSecure, FollowUp, FollowUpRecord, FollowUpSecure, ID } from '@/core/db/types';
 import { useKey } from '@/features/security/VaultProvider';
-import { decryptActivity, decryptCustomer } from './customerRepo';
 
 export interface AsyncData<T> {
   data: T | undefined;
@@ -13,7 +13,7 @@ export interface AsyncData<T> {
 }
 
 /** Decrypts live-query rows asynchronously (Web Crypto can't run inside a Dexie liveQuery). */
-function useDecrypted<R, T>(rows: R[] | undefined, decrypt: (r: R) => Promise<T>): AsyncData<T[]> {
+export function useDecrypted<R, T>(rows: R[] | undefined, decrypt: (r: R) => Promise<T>): AsyncData<T[]> {
   const [state, setState] = useState<AsyncData<T[]>>({ data: undefined, error: undefined, loading: true });
   useEffect(() => {
     if (!rows) return;
@@ -28,10 +28,27 @@ function useDecrypted<R, T>(rows: R[] | undefined, decrypt: (r: R) => Promise<T>
   return state;
 }
 
+/** Decrypts only the secure payload (cached by ciphertext) and merges it with fresh meta fields. */
+export function decryptCustomerCached(r: CustomerRecord, key: CryptoKey): Promise<Customer> {
+  const { enc, ...meta } = r;
+  return cachedDecrypt(enc, () => decryptJSON<CustomerSecure>(key, enc)).then((secure) => ({ ...meta, ...secure }));
+}
+
+export function decryptActivityCached(r: ActivityRecord, key: CryptoKey): Promise<Activity> {
+  const { enc, ...meta } = r;
+  return cachedDecrypt(enc, () => decryptString(key, enc)).then((summary) => ({ ...meta, summary }));
+}
+
+export function decryptFollowUpCached(r: FollowUpRecord, key: CryptoKey): Promise<FollowUp> {
+  const { enc, ...meta } = r;
+  if (!enc) return Promise.resolve({ ...meta });
+  return cachedDecrypt(enc, () => decryptJSON<FollowUpSecure>(key, enc)).then((secure) => ({ ...meta, ...secure }));
+}
+
 export function useCustomers(): AsyncData<Customer[]> {
   const key = useKey();
   const rows = useLiveQuery(() => db.customers.orderBy('updatedAt').reverse().toArray(), []);
-  return useDecrypted<CustomerRecord, Customer>(rows, (r) => cachedDecrypt(cacheKey('c', r.id, r.updatedAt), () => decryptCustomer(r, key)));
+  return useDecrypted<CustomerRecord, Customer>(rows, (r) => decryptCustomerCached(r, key));
 }
 
 export function useCustomer(id: ID | undefined): AsyncData<Customer | null> {
@@ -41,7 +58,7 @@ export function useCustomer(id: ID | undefined): AsyncData<Customer | null> {
     const r = await db.customers.get(id);
     return r ? [r] : [];
   }, [id]);
-  const res = useDecrypted<CustomerRecord, Customer>(rows, (r) => cachedDecrypt(cacheKey('c', r.id, r.updatedAt), () => decryptCustomer(r, key)));
+  const res = useDecrypted<CustomerRecord, Customer>(rows, (r) => decryptCustomerCached(r, key));
   return { ...res, data: res.data ? (res.data[0] ?? null) : undefined };
 }
 
@@ -54,5 +71,5 @@ export function useActivities(customerId?: ID, limit = 50): AsyncData<Activity[]
         : db.activities.orderBy('at').reverse().limit(limit).toArray(),
     [customerId, limit],
   );
-  return useDecrypted<ActivityRecord, Activity>(rows, (r) => cachedDecrypt(cacheKey('a', r.id, r.at), () => decryptActivity(r, key)));
+  return useDecrypted<ActivityRecord, Activity>(rows, (r) => decryptActivityCached(r, key));
 }

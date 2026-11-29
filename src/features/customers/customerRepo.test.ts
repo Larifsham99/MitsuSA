@@ -66,16 +66,6 @@ describe('customerRepo', () => {
     expect((await repo.get(key, id))?.email).toBeUndefined();
   });
 
-  it('sets and clears follow-up date', async () => {
-    const id = await repo.create(key, base);
-    const at = Date.UTC(2030, 0, 1);
-    await repo.setFollowUp(key, id, at);
-    expect((await database.customers.get(id))?.nextFollowUpAt).toBe(at);
-    await repo.setFollowUp(key, id, undefined);
-    expect((await database.customers.get(id))?.nextFollowUpAt).toBeUndefined();
-    expect(await database.customers.where('nextFollowUpAt').above(0).count()).toBe(0);
-  });
-
   it('adds notes and deletes customer with its activities', async () => {
     const id = await repo.create(key, base);
     await repo.addNote(key, id, 'call', 'Berminat Triton Athlete');

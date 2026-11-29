@@ -55,7 +55,7 @@ export type Customer = CustomerMeta & CustomerSecure;
 
 // ───────────── Activities (timeline) ─────────────
 
-export type ActivityType = 'created' | 'updated' | 'status_changed' | 'note' | 'call' | 'meeting' | 'follow_up_set';
+export type ActivityType = 'created' | 'updated' | 'status_changed' | 'note' | 'call' | 'meeting' | 'follow_up_set' | 'follow_up_done' | 'whatsapp';
 
 export interface ActivityRecord {
   id: ID;
@@ -175,4 +175,45 @@ export interface LoanScenario {
   result: import('../finance/loan').LoanResult;
   rounding: import('../finance/loan').RoundingMode;
   createdAt: Timestamp;
+}
+
+// ───────────── Follow-ups (v3) ─────────────
+
+export const FOLLOW_UP_TYPES = ['call', 'whatsapp', 'meeting', 'test_drive', 'other'] as const;
+export type FollowUpType = (typeof FOLLOW_UP_TYPES)[number];
+export type FollowUpStatus = 'pending' | 'done' | 'skipped';
+
+export interface FollowUpSecure {
+  note?: string;
+  outcome?: string;
+}
+
+export interface FollowUpRecord {
+  id: ID;
+  customerId: ID;
+  type: FollowUpType;
+  status: FollowUpStatus;
+  dueAt: Timestamp;
+  completedAt?: Timestamp;
+  /** Encrypted FollowUpSecure. Absent for rows migrated from v2 (no key available during upgrade). */
+  enc?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type FollowUp = Omit<FollowUpRecord, 'enc'> & FollowUpSecure;
+
+// ───────────── WhatsApp templates (v3) ─────────────
+
+export const TEMPLATE_CATEGORIES = ['greeting', 'follow_up', 'quotation', 'documents', 'loan', 'delivery', 'other'] as const;
+export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
+
+export interface MessageTemplate {
+  id: ID;
+  name: string;
+  category: TemplateCategory;
+  body: string;
+  sortOrder: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }

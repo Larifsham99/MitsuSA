@@ -31,4 +31,6 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   call: 'Panggilan',
   meeting: 'Pertemuan',
   follow_up_set: 'Follow-up',
+  follow_up_done: 'Follow-up selesai',
+  whatsapp: 'WhatsApp',
 };

@@ -73,8 +73,10 @@ test('activities, status and follow-up flow into the dashboard', async ({ page }
 
   const yesterday = new Date(Date.now() - 86_400_000);
   const ymd = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-  await page.getByLabel(/Follow-up seterusnya/).fill(ymd);
-  await expect(page.getByText(/Tertunggak/)).toBeVisible();
+  await page.getByRole('button', { name: 'Jadualkan' }).click();
+  await page.getByRole('dialog').getByLabel('Tarikh', { exact: true }).fill(ymd);
+  await page.getByRole('dialog').getByRole('button', { name: 'Jadualkan' }).click();
+  await expect(page.getByTestId('customer-followups')).toContainText(/Tertunggak/);
 
   await page.getByRole('link', { name: 'Utama' }).first().click();
   await expect(page.getByTestId('followup-list')).toContainText('Raj Kumar');
