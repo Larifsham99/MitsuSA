@@ -9,7 +9,10 @@ test('load sample catalog and demo customer, then use them in the calculator', a
   await expect(page.getByTestId('model-card').filter({ hasText: 'Xpander' })).toContainText('Dari RM 99,980');
   await expect(page.getByTestId('model-card').filter({ hasText: 'Triton' })).toContainText('6 varian');
   await page.getByTestId('model-card').filter({ hasText: 'Triton' }).click();
-  await expect(page.getByTestId('variant-card').filter({ hasText: 'Athlete AT' })).toContainText('RM 159,980.00');
+  const athlete = page.getByTestId('variant-card').filter({ hasText: 'Athlete AT' });
+  await expect(athlete).toContainText('RM 159,980.00');
+  await expect(athlete).toContainText('204PS / 470Nm');
+  await expect(athlete).toContainText('Yamabuki Orange');
 
   await page.goto('./#/customers?status=all');
   await page.getByRole('button', { name: 'Tambah pelanggan demo' }).click();

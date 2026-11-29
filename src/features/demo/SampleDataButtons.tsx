@@ -13,7 +13,8 @@ export function LoadCatalogButton({ variant = 'secondary' }: { variant?: 'primar
       setBusy(true);
       try {
         const r = await loadSampleCatalog();
-        toast.success(r.variantsAdded ? `${r.modelsAdded} model & ${r.variantsAdded} varian ditambah` : 'Katalog contoh sudah ada');
+        const parts = [r.modelsAdded && `${r.modelsAdded} model`, r.variantsAdded && `${r.variantsAdded} varian ditambah`, r.variantsUpdated && `${r.variantsUpdated} varian dilengkapkan`].filter(Boolean);
+        toast.success(parts.length ? parts.join(', ') : 'Katalog contoh sudah ada');
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'Gagal');
       } finally {

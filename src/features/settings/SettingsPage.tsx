@@ -215,8 +215,8 @@ export function SettingsPage() {
       <Section title="Data contoh" icon={<Sparkles className="size-4" />} description="Untuk mula pantas atau mencuba aplikasi">
         <div className="space-y-3 text-sm">
           <p className="text-slate-600">
-            Katalog: Xforce (2 varian), Xpander (2), Triton (6) dengan harga OTR Semenanjung tanpa insurans.
-            <span className="block text-xs text-slate-500">{SAMPLE_PRICE_NOTE}. Model/varian yang sudah ada tidak akan diubah.</span>
+            Katalog: Xforce (2 varian), Xpander (2), Triton (6) – spesifikasi & warna daripada brosur rasmi, harga OTR Semenanjung tanpa insurans.
+            <span className="block text-xs text-slate-500">{SAMPLE_PRICE_NOTE}. Varian yang sudah ada tidak ditimpa – hanya medan kosong dilengkapkan.</span>
           </p>
           <div className="flex flex-wrap gap-2"><LoadCatalogButton /><DemoCustomerButton /></div>
           <p className="text-xs text-slate-500">Pelanggan demo bertanda <b>#demo</b> dan boleh dipadam seperti biasa.</p>
