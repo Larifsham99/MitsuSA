@@ -25,6 +25,10 @@ npm run build      # build produksi (dist/)
 npm run icons      # jana semula ikon PWA daripada public/icons/icon.svg
 ```
 
+## Deploy (GitHub Pages)
+Aliran kerja `.github/workflows/deploy.yml` menjalankan ujian unit, membina app dan menerbitkannya setiap kali kod di-push ke branch utama.
+Persediaan sekali sahaja: **Settings → Pages → Source: GitHub Actions**. URL: `https://larifsham99.github.io/MitsuSA/`.
+
 ## Seni bina
 
 ```
