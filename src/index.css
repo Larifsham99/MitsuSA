@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-navy-50: #eef3fa;
+  --color-navy-100: #d6e1f1;
+  --color-navy-200: #a9bfe0;
+  --color-navy-300: #7896c7;
+  --color-navy-400: #4c6ea9;
+  --color-navy-500: #2f508b;
+  --color-navy-600: #223e70;
+  --color-navy-700: #1a3059;
+  --color-navy-800: #122545;
+  --color-navy-900: #0b1b33;
+  --color-navy-950: #06101f;
+
+  --color-brand-50: #fdeced;
+  --color-brand-100: #fbd0d2;
+  --color-brand-500: #e3242b;
+  --color-brand-600: #c8102e;
+  --color-brand-700: #a50d26;
+
+  --color-charcoal-800: #2a2e35;
+  --color-charcoal-900: #1f2328;
+
+  --shadow-card: 0 1px 2px rgb(11 27 51 / 0.05), 0 4px 16px -4px rgb(11 27 51 / 0.08);
+  --animate-shake: shake 0.3s ease-in-out;
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  --shadow-raised: 0 8px 28px -6px rgb(11 27 51 / 0.25);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-slate-100 font-sans text-charcoal-900 antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-navy-500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }

@@ -1,0 +1,143 @@
+import { ArrowRight, CalendarCheck2, Car, CheckCircle2, ClipboardList, TrendingUp, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { formatDate, formatDateTime } from '@/core/format';
+import { Card, CardHeader, EmptyState, ErrorState, LinkButton, ListSkeleton, cn } from '@/components/ui';
+import { ACTIVITY_LABELS, CUSTOMER_STATUS_LABELS } from '@/features/customers/customerLabels';
+import { CustomerRow } from '@/features/customers/components';
+import { useActivities, useCustomers } from '@/features/customers/hooks';
+import { useSettings } from '@/features/settings/useSettings';
+import { useCatalog } from '@/features/vehicles/hooks';
+import { computeDashboardStats } from './stats';
+
+function greeting(h: number) {
+  if (h < 12) return 'Selamat pagi';
+  if (h < 15) return 'Selamat tengah hari';
+  if (h < 19) return 'Selamat petang';
+  return 'Selamat malam';
+}
+
+function Kpi({ label, value, icon: Icon, to, accent }: { label: string; value: number | string; icon: LucideIcon; to: string; accent?: boolean }) {
+  return (
+    <Link to={to} className="block">
+      <Card className="h-full p-4 transition-shadow hover:shadow-raised">
+        <div className={cn('mb-3 flex size-9 items-center justify-center rounded-xl', accent ? 'bg-brand-50 text-brand-600' : 'bg-navy-50 text-navy-700')}>
+          <Icon className="size-5" />
+        </div>
+        <p className="text-2xl font-bold tracking-tight text-navy-900">{value}</p>
+        <p className="text-xs font-medium text-slate-500">{label}</p>
+      </Card>
+    </Link>
+  );
+}
+
+export function DashboardPage() {
+  const { data: customers, error } = useCustomers();
+  const { data: activities } = useActivities(undefined, 8);
+  const settings = useSettings();
+  const catalog = useCatalog();
+  const stats = useMemo(() => (customers ? computeDashboardStats(customers) : undefined), [customers]);
+  const nameById = useMemo(() => new Map((customers ?? []).map((c) => [c.id, c.name])), [customers]);
+  const now = new Date();
+  const firstName = settings.profile.name.split(' ')[0];
+
+  return (
+    <div className="space-y-5">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 p-5 text-white shadow-raised">
+        <p className="text-sm text-white/70">{formatDate(now.getTime(), 'long')}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">{greeting(now.getHours())}{firstName ? `, ${firstName}` : ''}</h1>
+        {stats && (
+          <p className="mt-2 text-sm text-white/80">
+            {stats.overdue.length + stats.dueToday.length > 0
+              ? `${stats.overdue.length + stats.dueToday.length} follow-up perlu tindakan hari ini.`
+              : 'Tiada follow-up tertunggak. Teruskan prospek baharu!'}
+          </p>
+        )}
+        <div className="mt-4 flex gap-2">
+          <LinkButton to="/customers/new" size="sm" icon={<UserPlus className="size-4" />}>Pelanggan baharu</LinkButton>
+          <LinkButton to="/vehicles" size="sm" variant="secondary" className="bg-white/10 text-white ring-white/20 hover:bg-white/20" icon={<Car className="size-4" />}>Katalog</LinkButton>
+        </div>
+      </section>
+
+      {!settings.profile.name && (
+        <Card className="flex items-center gap-3 p-4">
+          <div className="flex-1 text-sm"><b className="text-navy-900">Lengkapkan profil anda</b><p className="text-slate-500">Nama & no. telefon akan digunakan dalam sebut harga dan mesej.</p></div>
+          <LinkButton to="/settings" size="sm" variant="secondary">Tetapan</LinkButton>
+        </Card>
+      )}
+
+      {error ? (
+        <ErrorState message={error} />
+      ) : !stats ? (
+        <ListSkeleton rows={3} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi label="Pelanggan aktif" value={stats.activeCount} icon={Users} to="/customers" />
+            <Kpi label="Lead baharu bulan ini" value={stats.newThisMonth} icon={TrendingUp} to="/customers?status=all" />
+            <Kpi label="Dalam proses (booking–lulus)" value={stats.inProgress} icon={ClipboardList} to="/customers?status=booking" />
+            <Kpi label="Diserahkan bulan ini" value={stats.deliveredThisMonth} icon={CheckCircle2} to="/customers?status=delivered" accent />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Card className="overflow-hidden lg:col-span-3">
+              <CardHeader
+                title="Follow-up hari ini"
+                subtitle={`${stats.overdue.length} tertunggak · ${stats.dueToday.length} hari ini · ${stats.upcomingWeek} minggu ini`}
+                action={<Link to="/customers?status=active" className="text-xs font-semibold text-navy-700">Semua</Link>}
+              />
+              {stats.overdue.length + stats.dueToday.length === 0 ? (
+                <EmptyState icon={CalendarCheck2} title="Semua beres" description="Tiada follow-up untuk hari ini." className="py-8" />
+              ) : (
+                <div className="divide-y divide-slate-100 border-t border-slate-100" data-testid="followup-list">
+                  {[...stats.overdue, ...stats.dueToday].slice(0, 6).map((c) => <CustomerRow key={c.id} customer={c} catalog={catalog} />)}
+                </div>
+              )}
+            </Card>
+
+            <Card className="lg:col-span-2">
+              <CardHeader title="Pipeline jualan" subtitle={stats.conversionRate !== null ? `Kadar penutupan ${(stats.conversionRate * 100).toFixed(0)}%` : undefined} />
+              <ul className="space-y-1 px-4 pb-4">
+                {stats.pipeline.map(({ status, count }) => {
+                  const max = Math.max(1, ...stats.pipeline.map((p) => p.count));
+                  return (
+                    <li key={status}>
+                      <Link to={`/customers?status=${status}`} className="flex items-center gap-3 rounded-lg py-1.5 text-sm hover:bg-slate-50">
+                        <span className="w-28 shrink-0 text-slate-600">{CUSTOMER_STATUS_LABELS[status]}</span>
+                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <span className={cn('block h-full rounded-full', status === 'lost' ? 'bg-slate-400' : status === 'delivered' ? 'bg-brand-600' : 'bg-navy-700')} style={{ width: `${(count / max) * 100}%` }} />
+                        </span>
+                        <span className="w-6 text-right font-semibold text-navy-900">{count}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader title="Aktiviti terkini" />
+            {!activities || activities.length === 0 ? (
+              <EmptyState icon={ClipboardList} title="Belum ada aktiviti" className="py-8" />
+            ) : (
+              <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                {activities.map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/customers/${a.customerId}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm"><b className="text-navy-900">{nameById.get(a.customerId) ?? 'Pelanggan'}</b> · {a.summary}</p>
+                        <p className="text-xs text-slate-500">{ACTIVITY_LABELS[a.type]} · {formatDateTime(a.at)}</p>
+                      </div>
+                      <ArrowRight className="size-4 shrink-0 text-slate-300" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

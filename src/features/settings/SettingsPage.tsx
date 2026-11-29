@@ -1,0 +1,174 @@
+import { HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
+import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
+import { normalizeMyPhone } from '@/core/validation';
+import { Badge, Button, Card, PageHeader, SelectField, TextField, useConfirm, useToast } from '@/components/ui';
+import { useVault } from '@/features/security/VaultProvider';
+import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
+import { ListEditor } from './ListEditor';
+import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
+import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
+import { useSettings } from './useSettings';
+
+function Section({ title, icon, children, description }: { title: string; icon: ReactNode; description?: string; children: ReactNode }) {
+  return (
+    <Card className="p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2.5">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-navy-50 text-navy-700">{icon}</div>
+        <div>
+          <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
+          {description && <p className="text-xs text-slate-500">{description}</p>}
+        </div>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
+  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function useStorageInfo() {
+  const [info, setInfo] = useState<{ persisted: boolean | null; usage?: number; quota?: number }>({ persisted: null });
+  const refresh = async () => {
+    const persisted = (await navigator.storage?.persisted?.().catch(() => null)) ?? null;
+    const est = await navigator.storage?.estimate?.().catch(() => undefined);
+    setInfo({ persisted, usage: est?.usage, quota: est?.quota });
+  };
+  useEffect(() => { refresh(); }, []);
+  return { info, refresh };
+}
+
+export function SettingsPage() {
+  const settings = useSettings();
+  const { lock } = useVault();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [profile, setProfile] = useState<ProfileSettings>(settings.profile);
+  const [profileError, setProfileError] = useState<string>();
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [recOpen, setRecOpen] = useState(false);
+  const { info, refresh } = useStorageInfo();
+
+  useEffect(() => setProfile(settings.profile), [settings.profile]);
+
+  const save = async <K extends keyof AppSettings>(k: K, v: AppSettings[K], msg = 'Tetapan disimpan') => {
+    try {
+      await settingsRepo.set(k, v);
+      toast.success(msg);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan');
+    }
+  };
+
+  const saveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    if (profile.phone.trim() && !normalizeMyPhone(profile.phone)) return setProfileError('No. telefon tidak sah');
+    setSavingProfile(true);
+    await save('profile', { name: profile.name.trim(), phone: profile.phone.trim(), dealer: profile.dealer.trim(), branch: profile.branch.trim() }, 'Profil disimpan');
+    setSavingProfile(false);
+  };
+
+  const resetAll = async () => {
+    const ok = await confirm({
+      title: 'Padam SEMUA data?',
+      message: 'Semua pelanggan, katalog, tetapan dan PIN akan dipadam daripada peranti ini. Tindakan ini tidak boleh dibatalkan.',
+      confirmLabel: 'Padam semua',
+      tone: 'danger',
+      requireText: 'PADAM',
+    });
+    if (!ok) return;
+    try {
+      lock();
+      await db.delete();
+      window.location.reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal memadam data');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Tetapan" />
+
+      <Section title="Profil Sales Advisor" icon={<ShieldCheck className="size-4" />} description="Digunakan dalam sebut harga dan template mesej">
+        <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+          <TextField label="Nama" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+          <TextField label="No. telefon" type="tel" value={profile.phone} onChange={(e) => { setProfile({ ...profile, phone: e.target.value }); setProfileError(undefined); }} error={profileError} />
+          <TextField label="Pengedar / dealer" value={profile.dealer} onChange={(e) => setProfile({ ...profile, dealer: e.target.value })} />
+          <TextField label="Cawangan" value={profile.branch} onChange={(e) => setProfile({ ...profile, branch: e.target.value })} />
+          <div className="sm:col-span-2"><Button type="submit" loading={savingProfile} icon={<Save className="size-4" />}>Simpan profil</Button></div>
+        </form>
+      </Section>
+
+      <Section title="Jualan & katalog" icon={<RotateCcw className="size-4" />}>
+        <div className="space-y-5">
+          <div className="max-w-xs">
+            <SelectField label="Wilayah harga lalai" value={settings.defaultRegion} onChange={(e) => save('defaultRegion', e.target.value as PriceRegion)}>
+              {PRICE_REGIONS.map((r) => <option key={r} value={r}>{REGION_LABELS[r]}</option>)}
+            </SelectField>
+          </div>
+          <ListEditor label="Sumber lead" placeholder="cth: Pameran" items={settings.leadSources} onChange={(v) => save('leadSources', v)} />
+          <ListEditor label="Segmen kenderaan" placeholder="cth: Sedan" items={settings.vehicleSegments} onChange={(v) => save('vehicleSegments', v)} />
+        </div>
+      </Section>
+
+      <Section title="Keselamatan" icon={<Lock className="size-4" />} description="Data pelanggan dienkrip AES-256 dengan kunci yang dilindungi PIN">
+        <div className="space-y-4">
+          <div className="max-w-xs">
+            <SelectField label="Kunci automatik selepas tidak aktif" value={settings.security.autoLockMinutes} onChange={(e) => save('security', { ...settings.security, autoLockMinutes: Number(e.target.value) })}>
+              {AUTO_LOCK_OPTIONS.map((m) => <option key={m} value={m}>{m} minit</option>)}
+            </SelectField>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => setPinOpen(true)}>Tukar PIN</Button>
+            <Button variant="secondary" icon={<ShieldCheck className="size-4" />} onClick={() => setRecOpen(true)}>Jana kod pemulihan baharu</Button>
+            <Button variant="navy" icon={<Lock className="size-4" />} onClick={lock}>Kunci sekarang</Button>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Storan peranti" icon={<HardDrive className="size-4" />}>
+        <div className="space-y-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-600">Storan kekal (tidak dipadam automatik oleh browser)</span>
+            {info.persisted === null ? <Badge>Tidak disokong</Badge> : info.persisted ? <Badge tone="green">Aktif</Badge> : <Badge tone="amber">Tidak aktif</Badge>}
+          </div>
+          {info.usage !== undefined && info.quota !== undefined && (
+            <div className="flex items-center justify-between"><span className="text-slate-600">Digunakan</span><span className="font-medium">{formatBytes(info.usage)} / {formatBytes(info.quota)}</span></div>
+          )}
+          {info.persisted === false && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                const granted = await navigator.storage.persist().catch(() => false);
+                await refresh();
+                if (granted) toast.success('Storan kekal diaktifkan');
+                else toast.error('Browser menolak. Pasang MitsuSA ke skrin utama (Add to Home Screen) dan cuba lagi.');
+              }}
+            >
+              Minta storan kekal
+            </Button>
+          )}
+          <p className="text-xs text-slate-500">Data disimpan dalam peranti ini sahaja. Fungsi backup akan disediakan dalam Fasa 5.</p>
+        </div>
+      </Section>
+
+      <Section title="Zon bahaya" icon={<Trash2 className="size-4" />}>
+        <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={resetAll}>Padam semua data</Button>
+      </Section>
+
+      <ChangePinDialog open={pinOpen} onClose={() => setPinOpen(false)} />
+      <RecoveryCodeDialog open={recOpen} onClose={() => setRecOpen(false)} />
+
+      <p className="pb-4 text-center text-xs text-slate-400">MitsuSA v{__APP_VERSION__} · Schema v{CURRENT_SCHEMA_VERSION}</p>
+    </div>
+  );
+}

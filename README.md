@@ -1,0 +1,60 @@
+# MitsuSA – Personal Mitsubishi Sales Assistant
+
+Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kenderaan, dan (fasa seterusnya) kalkulator loan, WhatsApp assistant, loan tracker, sebut harga PDF, komisen dan analitik.
+
+## Status fasa
+
+| Fasa | Skop | Status |
+|---|---|---|
+| 0 | Scaffold, design system, DB + migration, PWA, ujian | ✅ |
+| 1 | PIN + enkripsi, Dashboard, CRM, Katalog Kenderaan, Tetapan asas | ✅ |
+| 2 | Calculation engine (flat / reducing / EIR), reverse calc, bank comparison | ⏳ |
+| 3 | WhatsApp assistant, follow-up manager | ⏳ |
+| 4 | Loan tracker, dokumen, sebut harga PDF, komisen | ⏳ |
+| 5 | Analitik, backup/restore, ujian offline penuh, stabilisasi | ⏳ |
+
+## Arahan
+
+```bash
+npm install
+npm run dev        # pembangunan
+npm test           # unit + integrasi (Vitest)
+npm run e2e        # end-to-end (Playwright, build + preview)
+npm run build      # build produksi (dist/)
+npm run icons      # jana semula ikon PWA daripada public/icons/icon.svg
+```
+
+## Seni bina
+
+```
+src/
+  app/              AppShell, routes (HashRouter – sesuai mana-mana static host), UpdatePrompt
+  components/ui/    Button, Card, Field, MoneyField, Dialog, ConfirmProvider, Toast, States…
+  core/
+    crypto/         Web Crypto: AES-GCM 256, PBKDF2-SHA256 (600k)
+    security/       vault.ts – PIN, kod pemulihan, lockout
+    db/             Dexie schema + migrations, types, decrypt cache
+    money.ts        semua wang = integer SEN
+    validation.ts   telefon MY, MyKad, e-mel
+    format.ts       tarikh (ms-MY)
+  features/
+    customers/  vehicles/  dashboard/  settings/  security/
+```
+
+### Prinsip data
+- **Satu sumber data**: semua modul baca/tulis melalui `*Repo.ts`; UI guna `useLiveQuery` supaya semua skrin sentiasa segerak.
+- **Wang dalam sen** (integer) – tiada ralat float.
+- **Tiada hardcode** harga/kadar: harga kenderaan disimpan sebagai sejarah (`effectiveFrom`) per wilayah; sumber lead, segmen, wilayah lalai dan auto-lock boleh diubah di Tetapan.
+- **Migrations**: jangan ubah versi schema yang sudah dikeluarkan – tambah `version(n)` baharu dalam `core/db/db.ts`.
+
+### Keselamatan
+- Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.
+- DEK hanya disimpan dalam bentuk *wrapped* – sekali dengan kunci daripada PIN, sekali dengan kunci daripada kod pemulihan. Tukar PIN tidak perlu enkripsi semula data.
+- Kunci sesi tidak boleh dieksport, hanya dalam memori; dipadam apabila app dikunci (manual / auto-lock / app tersembunyi).
+- Lockout berperingkat selepas 5 cubaan salah (30s → maks 15 minit).
+- **Lupa PIN DAN kod pemulihan = data tidak boleh dipulihkan** (reka bentuk enkripsi sebenar).
+
+### Had diketahui
+- Carian dibuat dalam memori selepas nyahsulit (sesuai untuk ribuan rekod).
+- Backup/restore belum tersedia (Fasa 5). Aktifkan "storan kekal" di Tetapan dan pasang app ke skrin utama untuk mengurangkan risiko browser memadam data.
+- Tiada logo/aset rasmi Mitsubishi digunakan.
