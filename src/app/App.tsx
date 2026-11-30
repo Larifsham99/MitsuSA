@@ -7,6 +7,7 @@ import { useSettings } from '@/features/settings/useSettings';
 import { AppShell } from './AppShell';
 import { UpdatePrompt } from './UpdatePrompt';
 import { ErrorBoundary } from './ErrorBoundary';
+import { SyncProvider } from '@/features/sync/SyncProvider';
 
 // Route-level code splitting (all chunks are precached by the service worker, so offline still works).
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -33,6 +34,7 @@ function Gate() {
   if (status === 'uninitialized' || pendingKey) return <SetupScreen />;
   if (status === 'locked') return <UnlockScreen />;
   return (
+    <SyncProvider>
     <HashRouter>
       <Routes>
         <Route element={<AppShell />}>
@@ -58,6 +60,7 @@ function Gate() {
         </Route>
       </Routes>
     </HashRouter>
+    </SyncProvider>
   );
 }
 

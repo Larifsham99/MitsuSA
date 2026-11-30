@@ -40,7 +40,13 @@ export interface QuotationSettings {
   disclaimer: string;
 }
 
+export interface SyncSettings {
+  /** Google OAuth Client ID (public identifier, not a secret). */
+  clientId: string;
+}
+
 export interface AppSettings {
+  sync: SyncSettings;
   commission: CommissionSettings;
   quotation: QuotationSettings;
   documentTypes: DocumentType[];
@@ -68,6 +74,7 @@ export const DEFAULT_DOCUMENT_TYPES: DocumentType[] = [
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  sync: { clientId: (import.meta.env?.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '' },
   commission: { defaultAmountSen: 0 },
   quotation: {
     validityDays: 7,

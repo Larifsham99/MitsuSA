@@ -6,6 +6,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { LoadingState, cn } from '@/components/ui';
 import { useLocation } from 'react-router-dom';
 import { ErrorBoundary } from './ErrorBoundary';
+import { SyncIndicator } from '@/features/sync/SyncIndicator';
 import { Wordmark } from '@/components/Logo';
 import { useVault } from '@/features/security/VaultProvider';
 
@@ -64,6 +65,7 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <div className="px-1 pb-1"><SyncIndicator withLabel /></div>
         <button type="button" onClick={lock} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 hover:bg-white/5 hover:text-white">
           <Lock className="size-5" /> Kunci aplikasi
         </button>
@@ -74,9 +76,12 @@ export function AppShell() {
         <header className="sticky top-0 z-30 bg-navy-900 text-white pt-safe lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
             <Wordmark />
-            <button type="button" onClick={lock} className="rounded-xl p-2 text-white/80 hover:bg-white/10" aria-label="Kunci aplikasi">
-              <Lock className="size-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              <SyncIndicator />
+              <button type="button" onClick={lock} className="rounded-xl p-2 text-white/80 hover:bg-white/10" aria-label="Kunci aplikasi">
+                <Lock className="size-5" />
+              </button>
+            </div>
           </div>
         </header>
 

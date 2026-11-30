@@ -1,5 +1,5 @@
 import {
-  Calculator, CalendarCheck, Car, CheckCircle2, DatabaseBackup, FileCheck2, FileDown, MessageCircle, Settings, UserPlus, Wallet,
+  Calculator, CalendarCheck, Car, CheckCircle2, Cloud, DatabaseBackup, FileCheck2, FileDown, MessageCircle, Settings, UserPlus, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -164,6 +164,21 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     ],
     tip: 'Fail backup dienkrip sepenuhnya – selamat disimpan di Google Drive. Tanpa kod pemulihan, ia tidak boleh dibuka.',
     actions: [{ label: 'Backup sekarang', to: '/settings' }, { label: 'Katalog', to: '/vehicles' }],
+  },
+  {
+    id: 'multi-device',
+    title: 'Guna di beberapa peranti (telefon, tablet, laptop)',
+    icon: Cloud,
+    when: 'Mahu data yang sama di lebih daripada satu peranti.',
+    steps: [
+      'Sekali sahaja: dapatkan **Google Client ID** percuma – ikut langkah dalam **Tetapan → Sync beberapa peranti**.',
+      'Pada peranti utama: tampal Client ID, tekan "Sambung Google Drive" dan log masuk Google. Data dihantar ke folder tersembunyi Google Drive anda dalam bentuk **terenkrip**.',
+      'Pada peranti ke-2 / ke-3: buka MitsuSA, pada skrin pertama tekan "Peranti ke-2/3? Sediakan dari Google Drive", log masuk Google, masukkan **kod pemulihan** dan cipta PIN untuk peranti itu.',
+      'Selepas itu sync berlaku **automatik** bila ada perubahan dan bila app ditutup. Ikon awan di bahagian atas menunjukkan status – ketik untuk sync segera.',
+      'Selepas kira-kira 1 jam, Google memerlukan log masuk semula: ikon awan bertanda kuning – ketik sekali sahaja.',
+    ],
+    tip: 'Jika rekod yang sama diedit di dua peranti sebelum sempat sync, suntingan yang terkini disimpan. Jika satu peranti memadam dan satu lagi mengedit, suntingan dikekalkan supaya tiada kerja hilang.',
+    actions: [{ label: 'Tetapan Sync', to: '/settings' }],
   },
   {
     id: 'terms',

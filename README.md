@@ -98,6 +98,14 @@ src/
 - Fail diperiksa sepenuhnya (termasuk setiap dokumen) SEBELUM data sedia ada dipadam.
 - Peringatan di Dashboard jika tiada backup dalam 7 hari. Tarikh backup direkod hanya selepas fail benar-benar disimpan/dikongsi.
 
+### Sync beberapa peranti (Google Drive)
+- Satu SA, beberapa peranti. Fail sync dalam **appDataFolder** Google Drive (folder tersembunyi; skop `drive.appdata` – app tidak nampak fail lain).
+- Kandungan dienkrip dengan kunci data yang sama (Google hanya nampak ciphertext). Dokumen disimpan sebagai fail berasingan supaya tidak dimuat naik semula setiap kali.
+- **Penggabungan tiga hala** per rekod: setiap tulisan dicap `_m` oleh middleware Dexie; "base" tempatan (keadaan selepas sync terakhir) mengesan pemadaman tanpa tombstone. Suntingan terkini menang; suntingan menang ke atas pemadaman serentak.
+- Peranti baharu disediakan terus dari Drive dengan kod pemulihan. Fail Drive yang hilang tidak pernah menyebabkan data tempatan dipadam.
+- Log masuk: Google Identity Services (tanpa pelayan). Token ~1 jam dalam memori sahaja; selepas itu satu ketikan untuk log masuk semula.
+- Persediaan: Google Cloud Console → enable Drive API → OAuth consent (External, test user) → OAuth client (Web, origin `https://larifsham99.github.io`) → tampal Client ID di Tetapan. Boleh juga ditetapkan semasa build dengan `VITE_GOOGLE_CLIENT_ID`.
+
 ### Analitik
 - 12 bulan: lead baharu, unit dijual, kadar penutupan, kadar lulus loan, jualan ikut model, prestasi sumber lead, permohonan ikut bank. Hanya medan bukan-sensitif digunakan (tiada nyahsulit).
 

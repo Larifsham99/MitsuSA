@@ -6,6 +6,7 @@ import { LogoMark } from '@/components/Logo';
 import { PinField } from './PinField';
 import { useVault } from './VaultProvider';
 import { RestoreDialog } from '@/features/backup/RestoreDialog';
+import { SetupFromDriveDialog } from '@/features/sync/SetupFromDriveDialog';
 
 function Shell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: ReactNode }) {
   return (
@@ -65,6 +66,7 @@ export function SetupScreen() {
   const [ack, setAck] = useState(false);
   const [copied, setCopied] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [fromDrive, setFromDrive] = useState(false);
 
   const doConfirm = async (v: string) => {
     if (v !== pin) {
@@ -140,12 +142,18 @@ export function SetupScreen() {
           Semua data disimpan dalam peranti ini sahaja dan dienkrip (AES-256). Tiada data dihantar ke pelayan.
         </div>
         {step === 'pin' && (
-          <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setRestoring(true)}>
-            Telefon baharu? Pulihkan daripada backup
-          </Button>
+          <div className="space-y-1">
+            <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setFromDrive(true)}>
+              Peranti ke-2/3? Sediakan dari Google Drive
+            </Button>
+            <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setRestoring(true)}>
+              Telefon baharu? Pulihkan daripada backup
+            </Button>
+          </div>
         )}
       </div>
       <RestoreDialog open={restoring} onClose={() => setRestoring(false)} />
+      <SetupFromDriveDialog open={fromDrive} onClose={() => setFromDrive(false)} />
     </Shell>
   );
 }

@@ -1,4 +1,4 @@
-import { Calculator, DatabaseBackup, Sparkles, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { Calculator, Cloud, DatabaseBackup, Sparkles, FileText, HardDrive, KeyRound, Lock, RotateCcw, Save, ShieldCheck, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { CURRENT_SCHEMA_VERSION, db } from '@/core/db/db';
 import { PRICE_REGIONS, type PriceRegion } from '@/core/db/types';
@@ -11,6 +11,7 @@ import { REGION_LABELS } from '@/features/vehicles/vehicleLabels';
 import { ListEditor } from './ListEditor';
 import { DocumentSettings } from './DocumentSettings';
 import { BackupSection } from '@/features/backup/BackupCard';
+import { SyncSection } from '@/features/sync/SyncSection';
 import { DemoCustomerButton, LoadCatalogButton } from '@/features/demo/SampleDataButtons';
 import { SAMPLE_PRICE_NOTE } from '@/features/demo/sampleData';
 import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
@@ -179,6 +180,10 @@ export function SettingsPage() {
             <Button variant="navy" icon={<Lock className="size-4" />} onClick={lock}>Kunci sekarang</Button>
           </div>
         </div>
+      </Section>
+
+      <Section title="Sync beberapa peranti (Google Drive)" icon={<Cloud className="size-4" />} description="Telefon, tablet & laptop dengan data yang sama">
+        <SyncSection />
       </Section>
 
       <Section title="Backup & pulih" icon={<DatabaseBackup className="size-4" />} description="Lindungi data daripada telefon hilang / rosak">

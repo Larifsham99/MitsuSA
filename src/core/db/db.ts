@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie';
+import { stampMiddleware } from '../sync/stamp';
 import type {
   ActivityRecord,
   Commission,
@@ -106,6 +107,7 @@ export class MitsuDB extends Dexie {
 
   constructor(name = DB_NAME) {
     super(name);
+    this.use(stampMiddleware);
     this.version(1).stores(SCHEMA_VERSIONS[1]!);
     this.version(2).stores(SCHEMA_VERSIONS[2]!);
     this.version(3).stores(SCHEMA_VERSIONS[3]!).upgrade(migrateV3);
