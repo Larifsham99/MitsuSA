@@ -176,6 +176,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       'Pada peranti ke-2 / ke-3: buka MitsuSA, pada skrin pertama tekan "Peranti ke-2/3? Sediakan dari Google Drive", log masuk Google, masukkan **kod pemulihan** dan cipta PIN untuk peranti itu.',
       'Selepas itu sync berlaku **automatik** bila ada perubahan dan bila app ditutup. Ikon awan di bahagian atas menunjukkan status – ketik untuk sync segera.',
       'Selepas kira-kira 1 jam, Google memerlukan log masuk semula: ikon awan bertanda kuning – ketik sekali sahaja.',
+      'Tersilap sediakan peranti dengan PIN baharu (bukan dari Google Drive)? App akan memaparkan skrin **"Data Google Drive dari peranti lain"** – pilih "Guna data dari Google Drive" (masukkan kod pemulihan peranti pertama) atau "Guna data peranti ini".',
     ],
     tip: 'Jika rekod yang sama diedit di dua peranti sebelum sempat sync, suntingan yang terkini disimpan. Jika satu peranti memadam dan satu lagi mengedit, suntingan dikekalkan supaya tiada kerja hilang.',
     actions: [{ label: 'Tetapan Sync', to: '/settings' }],

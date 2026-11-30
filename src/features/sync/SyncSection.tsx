@@ -14,7 +14,7 @@ export const GOOGLE_SETUP_STEPS = [
 ];
 
 export function SyncSection() {
-  const { enabled, status, error, lastSyncAt, clientId, connect, disconnect, syncNow } = useSync();
+  const { enabled, status, error, lastSyncAt, clientId, connect, disconnect, syncNow, mismatch, openMismatch } = useSync();
   const confirm = useConfirm();
   const [draft, setDraft] = useState(clientId);
   const [busy, setBusy] = useState(false);
@@ -38,6 +38,7 @@ export function SyncSection() {
       </div>
       {enabled && <p className="text-slate-600">Sync terakhir: <b data-testid="last-sync">{lastSyncAt ? formatDateTime(lastSyncAt) : '—'}</b></p>}
       {error && <p className="text-brand-700" role="alert">{error}</p>}
+      {mismatch && <Button variant="primary" onClick={openMismatch}>Selesaikan: pilih data yang hendak digunakan</Button>}
 
       <details className="rounded-xl bg-slate-50 p-3">
         <summary className="cursor-pointer font-semibold text-navy-900">Persediaan sekali sahaja: dapatkan Google Client ID (percuma)</summary>

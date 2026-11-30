@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DB_NAME, db } from '@/core/db/db';
 import { DriveTransport, TokenExpiredError } from '@/core/sync/driveTransport';
-import { LAST_SYNC_KEY, SYNC_ENABLED_KEY, syncWithRetry, type SyncReport } from '@/core/sync/engine';
+import { LAST_SYNC_KEY, SYNC_ENABLED_KEY, SyncKeyMismatchError, syncWithRetry, type SyncReport } from '@/core/sync/engine';
+import { KeyMismatchDialog } from './KeyMismatchDialog';
 import { NeedsSignInError, getAccessToken, signOut } from '@/core/sync/googleAuth';
 import { SYNC_TABLES } from '@/core/sync/stamp';
 import { useToast } from '@/components/ui';
@@ -16,6 +17,9 @@ interface SyncContextValue {
   enabled: boolean;
   status: SyncStatus;
   error?: string;
+  /** Drive holds data encrypted with another device's key — needs the guided resolution. */
+  mismatch: boolean;
+  openMismatch: () => void;
   lastSyncAt?: number;
   clientId: string;
   /** interactive = may open the Google sign-in popup (call from a tap). */
@@ -41,6 +45,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const enabled = !!meta?.enabled;
   const [status, setStatus] = useState<SyncStatus>('off');
   const [error, setError] = useState<string>();
+  const [mismatch, setMismatch] = useState(false);
+  const [mismatchOpen, setMismatchOpen] = useState(false);
   const running = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -48,6 +54,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const syncNow = useCallback(async (interactive = true): Promise<SyncReport | undefined> => {
     if (!key || running.current) return undefined;
+    if (mismatch && interactive) { setMismatchOpen(true); return undefined; }
     running.current = true;
     setStatus('syncing');
     setError(undefined);
@@ -56,10 +63,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       const transport = new DriveTransport(() => getAccessToken(clientId, false));
       const report = await syncWithRetry(key, transport);
       setStatus('idle');
+      setMismatch(false);
       if (interactive) toast.success(report.pulled || report.pushed ? `Sync selesai${report.pulled ? ` · ${report.pulled} perubahan diterima` : ''}` : 'Sync selesai – tiada perubahan');
       return report;
     } catch (e) {
-      if (e instanceof NeedsSignInError || e instanceof TokenExpiredError) {
+      if (e instanceof SyncKeyMismatchError) {
+        setStatus('error');
+        setError(e.message);
+        setMismatch(true);
+        if (interactive) setMismatchOpen(true);
+      } else if (e instanceof NeedsSignInError || e instanceof TokenExpiredError) {
         setStatus('needs-signin');
         if (interactive) toast.error(e.message);
       } else {
@@ -72,7 +85,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     } finally {
       running.current = false;
     }
-  }, [key, clientId, toast]);
+  }, [key, clientId, toast, mismatch]);
 
   // Auto-sync (never opens popups): shortly after local changes, and when the app goes to the background.
   useEffect(() => {
@@ -106,20 +119,36 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       return;
     }
     await db.meta.put({ key: SYNC_ENABLED_KEY, value: true });
-    await syncNow(false).then((r) => { if (r) toast.success('Google Drive disambungkan – data disegerakkan'); });
+    if (await syncNow(false)) toast.success('Google Drive disambungkan – data disegerakkan');
   }, [clientId, syncNow, toast]);
+
+  // Open the guided resolution the moment a key mismatch is first detected (also from auto-sync).
+  const prevMismatch = useRef(false);
+  useEffect(() => {
+    if (mismatch && !prevMismatch.current) setMismatchOpen(true);
+    prevMismatch.current = mismatch;
+  }, [mismatch]);
 
   const disconnect = useCallback(async () => {
     signOut();
     await db.meta.put({ key: SYNC_ENABLED_KEY, value: false });
     setStatus('off');
+    setMismatch(false);
   }, []);
 
   const value = useMemo<SyncContextValue>(
-    () => ({ enabled, status, error, lastSyncAt: meta?.last, clientId, syncNow, connect, disconnect }),
-    [enabled, status, error, meta?.last, clientId, syncNow, connect, disconnect],
+    () => ({ enabled, status, error, mismatch, openMismatch: () => setMismatchOpen(true), lastSyncAt: meta?.last, clientId, syncNow, connect, disconnect }),
+    [enabled, status, error, mismatch, meta?.last, clientId, syncNow, connect, disconnect],
   );
-  return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
+  return (
+    <SyncContext.Provider value={value}>
+      {children}
+      {vaultStatus === 'unlocked' && key && (
+        <KeyMismatchDialog open={mismatchOpen} onClose={() => setMismatchOpen(false)} clientId={clientId}
+          onResolved={() => { setMismatch(false); setStatus('idle'); setError(undefined); }} />
+      )}
+    </SyncContext.Provider>
+  );
 }
 
 export function useSync(): SyncContextValue {

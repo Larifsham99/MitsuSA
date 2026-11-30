@@ -8,7 +8,7 @@ import { createDocumentRepo } from '@/features/documents/documentRepo';
 import { createFollowUpRepo } from '@/features/followups/followUpRepo';
 import { createSettingsRepo } from '@/features/settings/settingsRepo';
 import { nextQuoteNumber } from '@/features/quotations/quotationService';
-import { MemoryTransport, SyncKeyMismatchError, setupFromSync, syncOnce, syncWithRetry } from './engine';
+import { MemoryTransport, SyncKeyMismatchError, replaceRemoteWithLocal, setupFromSync, syncOnce, syncWithRetry } from './engine';
 import { SYNC_TABLES } from './stamp';
 
 const ITER = 1000;
@@ -168,6 +168,37 @@ describe('multi-device sync', () => {
     const { key } = await initializeVault('333333', { iterations: ITER, database: other });
     await expect(syncOnce(key, drive, other)).rejects.toBeInstanceOf(SyncKeyMismatchError);
     await expect(setupFromSync(drive, 'AAAA-BBBB', '444444', `x-${Math.random()}`)).rejects.toThrow('Kod pemulihan');
+  });
+
+  it('resolving a key mismatch: replace Drive data with this device, or replace this device with Drive data', async () => {
+    const id = await createCustomerRepo(A).create(keyA, cust('Data peranti A'));
+    await syncOnce(keyA, drive, A);
+
+    // Device X was set up on its own (own PIN → own key) and has its own data.
+    const X = new MitsuDB(`sync-X-${Math.random()}`);
+    await X.open();
+    const vx = await initializeVault('555555', { iterations: ITER, database: X });
+    await createCustomerRepo(X).create(vx.key, cust('Data peranti X', '60199990000'));
+    await expect(syncOnce(vx.key, drive, X)).rejects.toBeInstanceOf(SyncKeyMismatchError);
+
+    // Option "use this device's data": Drive now holds X's data; A must be set up again from Drive.
+    await createDocumentRepo(A).add(keyA, { customerId: id, typeId: 't', typeLabel: 'T', fileName: 'a.png', mime: 'image/png', bytes: new Uint8Array([9]).buffer });
+    await syncOnce(keyA, drive, A);
+    expect(drive.docs.size).toBe(1);
+    const r = await replaceRemoteWithLocal(vx.key, drive, X);
+    expect(r.pushed).toBe(true);
+    expect(drive.docs.size).toBe(0); // A's document files are gone from Drive
+    expect(await X.customers.count()).toBe(1); // local data untouched
+    await expect(syncOnce(keyA, drive, A)).rejects.toBeInstanceOf(SyncKeyMismatchError);
+
+    // Option "use Drive data" on A (with X's recovery code): A now mirrors X.
+    await setupFromSync(drive, vx.recoveryCode, '666666', A.name);
+    const A2 = new MitsuDB(A.name);
+    await A2.open();
+    const k2 = await unlockWithPin('666666', A2);
+    const names = await Promise.all((await A2.customers.toArray()).map((c) => createCustomerRepo(A2).get(k2, c.id)));
+    expect(names.map((c) => c!.name)).toEqual(['Data peranti X']);
+    await syncOnce(k2, drive, A2); // and it syncs normally afterwards
   });
 
   it('never deletes local data if the Drive copy disappears; it re-uploads instead', async () => {

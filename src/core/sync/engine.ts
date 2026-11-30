@@ -31,6 +31,8 @@ export interface SyncTransport {
   getDoc(id: string): Promise<ArrayBuffer | null>;
   putDoc(id: string, data: ArrayBuffer): Promise<void>;
   deleteDoc(id: string): Promise<void>;
+  /** Removes every MitsuSA file from the remote (used to replace Drive data with this device's data). */
+  deleteAll(): Promise<void>;
 }
 
 export class SyncConflictError extends Error { constructor() { super('Data jauh berubah semasa sync'); } }
@@ -233,6 +235,17 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
   return { pulled, pushed: remoteChanged, deletedLocally, docsUp, docsDown: downloads.size, skippedBusy, at };
 }
 
+/**
+ * "Use this device's data": wipes the MitsuSA data in Drive (only ours — the app folder) and uploads this
+ * device's data as the new truth. Other devices must then be set up again from Drive with THIS device's
+ * recovery code. Local data is never touched.
+ */
+export async function replaceRemoteWithLocal(key: CryptoKey, transport: SyncTransport, database: MitsuDB = db): Promise<SyncReport> {
+  await transport.deleteAll();
+  await database.meta.delete(SYNC_BASE_KEY);
+  return syncOnce(key, transport, database);
+}
+
 /** Sync with automatic retry when another device uploaded at the same moment. */
 export async function syncWithRetry(key: CryptoKey, transport: SyncTransport, database: MitsuDB = db, attempts = 3): Promise<SyncReport> {
   for (let i = 1; ; i++) {
@@ -315,4 +328,5 @@ export class MemoryTransport implements SyncTransport {
   async getDoc(id: string) { return this.docs.get(id)?.slice(0) ?? null; }
   async putDoc(id: string, data: ArrayBuffer) { this.docs.set(id, data.slice(0)); }
   async deleteDoc(id: string) { this.docs.delete(id); }
+  async deleteAll() { this.state = null; this.docs.clear(); }
 }

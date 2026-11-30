@@ -94,6 +94,19 @@ export class DriveTransport implements SyncTransport {
     if (fileId) await this.overwrite(fileId, data); else await this.create(docName(id), data);
   }
 
+  async deleteAll() {
+    let page = '';
+    const ids: string[] = [];
+    do {
+      const res = await this.req(`${API}/files?spaces=appDataFolder&q=${encodeURIComponent('trashed=false')}&fields=nextPageToken,files(id)&pageSize=1000${page ? `&pageToken=${page}` : ''}`);
+      const json = (await res.json()) as { files?: DriveFile[]; nextPageToken?: string };
+      ids.push(...(json.files ?? []).map((f) => f.id));
+      page = json.nextPageToken ?? '';
+    } while (page);
+    for (const id of ids) await this.req(`${API}/files/${id}`, { method: 'DELETE' });
+    this.ids.clear();
+  }
+
   async deleteDoc(id: string) {
     const fileId = this.ids.get(docName(id)) ?? (await this.find(docName(id)))?.id;
     if (!fileId) return;
