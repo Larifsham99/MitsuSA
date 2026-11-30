@@ -33,3 +33,13 @@ test('guide: open from dashboard, follow a chapter link, track progress across r
   await page.getByRole('link', { name: /Panduan/ }).click();
   await expect(page.getByRole('heading', { name: 'Panduan' })).toBeVisible();
 });
+
+test('developer credit is shown', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('credit')).toHaveText('Dibangunkan oleh MAWAR IKHLAS DIGITAL');
+  
+  await setupVault(page);
+  await page.goto('./#/more');
+  await expect(page.getByTestId('credit').locator('visible=true')).toContainText('MAWAR IKHLAS DIGITAL');
+
+});

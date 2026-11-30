@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { addVsoPage, embedVsoFonts } from './vsoPdf';
 import { addFilledPdpa } from './pdpaPdf';
 import { toPdpaFill, toVsoFields, type SalesOrderDraft } from './salesOrder';
+import { CREDIT } from '@/core/brand';
 
 export interface FormAssets {
   regular: ArrayBuffer;
@@ -31,7 +32,7 @@ export async function buildSalesOrderPdf(order: SalesOrderDraft, assets: FormAss
   const doc = await PDFDocument.create();
   const name = order.buyer.name.trim() || 'Pelanggan';
   doc.setTitle(part === 'pdpa' ? `PDPA – ${name}` : `Vehicle Sales Order – ${name}`);
-  doc.setCreator('MitsuSA');
+  doc.setCreator(`MitsuSA – ${CREDIT}`);
   if (part !== 'pdpa') {
     const fonts = await embedVsoFonts(doc, { regular: assets.regular, bold: assets.bold });
     await addVsoPage(doc, fonts, toVsoFields(order));

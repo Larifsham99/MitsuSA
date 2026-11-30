@@ -11,6 +11,7 @@ import { db } from '@/core/db/db';
 import { PinField } from './PinField';
 import { useVault } from './VaultProvider';
 import { canResetPinWithGoogle, resetPinWithGoogle } from './forgotPin';
+import { CREDIT } from '@/core/brand';
 
 function Shell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: ReactNode }) {
   return (
@@ -65,6 +66,7 @@ export function WelcomeScreen() {
           Pulihkan daripada fail backup
         </Button>
       </div>
+      <p className="mt-6 text-center text-xs text-white/50" data-testid="credit">{CREDIT}</p>
       <SetupFromDriveDialog open={fromDrive} onClose={() => setFromDrive(false)} />
       <RestoreDialog open={restoring} onClose={() => setRestoring(false)} />
     </Shell>

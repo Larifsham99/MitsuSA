@@ -9,6 +9,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { SyncIndicator } from '@/features/sync/SyncIndicator';
 import { Wordmark } from '@/components/Logo';
 import { useVault } from '@/features/security/VaultProvider';
+import { CREDIT } from '@/core/brand';
 
 interface NavItem { to: string; label: string; icon: LucideIcon; end?: boolean }
 
@@ -66,6 +67,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="px-1 pb-1"><SyncIndicator withLabel /></div>
+        <p className="px-3 pt-2 text-[11px] leading-snug text-white/40" data-testid="credit">{CREDIT}</p>
         {pinEnabled && (
           <button type="button" onClick={lock} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 hover:bg-white/5 hover:text-white">
             <Lock className="size-5" /> Kunci aplikasi

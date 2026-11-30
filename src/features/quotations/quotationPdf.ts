@@ -8,6 +8,7 @@ import { formatPct, type LoanInput, type LoanResult } from '@/core/finance/loan'
 import { formatRM } from '@/core/money';
 import { formatMyPhone } from '@/core/validation';
 import type { ProfileSettings } from '@/features/settings/settingsRepo';
+import { CREDIT } from '@/core/brand';
 
 export interface QuotationData {
   quoteNo: string;
@@ -34,6 +35,7 @@ function phone(p?: string): string {
 
 export function buildQuotationPdf(JsPDFCtor: typeof JsPDF, q: QuotationData): JsPDF {
   const doc = new JsPDFCtor({ unit: 'mm', format: 'a4', compress: false });
+  doc.setProperties({ title: `Sebut harga ${q.quoteNo}`, creator: `MitsuSA – ${CREDIT}` });
   const W = 210;
   const M = 16;
   let y = 0;

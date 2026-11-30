@@ -17,6 +17,7 @@ import { SAMPLE_PRICE_NOTE } from '@/features/demo/sampleData';
 import { PinDialog, type PinAction } from './SecurityDialogs';
 import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
 import { useSettings } from './useSettings';
+import { CREDIT } from '@/core/brand';
 
 function Section({ title, icon, children, description }: { title: string; icon: ReactNode; description?: string; children: ReactNode }) {
   return (
@@ -249,7 +250,7 @@ export function SettingsPage() {
 
       <PinDialog action={pinAction} onClose={() => setPinAction(undefined)} />
 
-      <p className="pb-4 text-center text-xs text-slate-400">MitsuSA v{__APP_VERSION__} · Schema v{CURRENT_SCHEMA_VERSION}</p>
+      <p className="pb-4 text-center text-xs text-slate-400">MitsuSA v{__APP_VERSION__} · Schema v{CURRENT_SCHEMA_VERSION}<br />{CREDIT}</p>
     </div>
   );
 }

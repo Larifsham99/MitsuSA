@@ -1,6 +1,7 @@
 import { BarChart3, Building2, GraduationCap, Car, ChevronRight, FileCheck2, FileText, Settings, Wallet, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, PageHeader } from '@/components/ui';
+import { CREDIT } from '@/core/brand';
 
 const ITEMS: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
   { to: '/guide', label: 'Panduan', desc: 'Tutorial langkah demi langkah', icon: GraduationCap },
@@ -26,6 +27,7 @@ export function MorePage() {
           </Link>
         ))}
       </Card>
+      <p className="py-6 text-center text-xs text-slate-400" data-testid="credit">MitsuSA v{__APP_VERSION__} · {CREDIT}</p>
     </div>
   );
 }

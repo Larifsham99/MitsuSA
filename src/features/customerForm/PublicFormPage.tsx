@@ -7,6 +7,7 @@ import { AnchorButton, Button, Card, SelectField, TextAreaField, TextField } fro
 import { LogoMark } from '@/components/Logo';
 import { whatsappUrl } from '@/features/whatsapp/template';
 import { appBaseUrl, parseFormConfig, submissionMessage, validateFormValues, valuesToSubmission, type FormErrors, type FormValues } from './formLink';
+import { CREDIT } from '@/core/brand';
 
 /**
  * The page a CUSTOMER opens from the SA's link. Standalone: no database, no login, nothing stored on their phone.
@@ -144,6 +145,7 @@ export function PublicFormPage() {
             <Button type="submit" size="lg" block>Semak & hantar</Button>
           </form>
         )}
+        <p className="pt-6 pb-2 text-center text-xs text-slate-400">MitsuSA · {CREDIT}</p>
       </main>
     </div>
   );

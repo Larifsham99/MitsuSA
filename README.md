@@ -1,5 +1,7 @@
 # MitsuSA – Personal Mitsubishi Sales Assistant
 
+Dibangunkan oleh **MAWAR IKHLAS DIGITAL**.
+
 Aplikasi PWA *offline-first* untuk Sales Advisor: CRM pelanggan, katalog kenderaan, dan (fasa seterusnya) kalkulator loan, WhatsApp assistant, loan tracker, sebut harga PDF, komisen dan analitik.
 
 ## Status fasa
