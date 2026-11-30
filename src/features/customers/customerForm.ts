@@ -1,9 +1,10 @@
-import type { Customer, CustomerStatus } from '@/core/db/types';
+import { SALUTATIONS, type Customer, type CustomerStatus, type Salutation } from '@/core/db/types';
 import type { Sen } from '@/core/money';
 import { digitsOnly, isValidEmail, isValidMyKad, normalizeMyPhone } from '@/core/validation';
 import type { CustomerInput } from './customerRepo';
 
 export interface CustomerFormValues {
+  salutation: string;
   name: string;
   phone: string;
   icNumber: string;
@@ -24,7 +25,7 @@ export type CustomerFormErrors = Partial<Record<keyof CustomerFormValues, string
 
 export function emptyCustomerForm(defaultSource = ''): CustomerFormValues {
   return {
-    name: '', phone: '', icNumber: '', email: '', status: 'lead', source: defaultSource,
+    salutation: '', name: '', phone: '', icNumber: '', email: '', status: 'lead', source: defaultSource,
     interestedModelId: '', interestedVariantId: '', tags: '', occupation: '', employer: '',
     monthlyIncomeSen: undefined, address: '', notes: '',
   };
@@ -32,6 +33,7 @@ export function emptyCustomerForm(defaultSource = ''): CustomerFormValues {
 
 export function customerToForm(c: Customer): CustomerFormValues {
   return {
+    salutation: c.salutation ?? '',
     name: c.name,
     phone: c.phone ? `0${c.phone.replace(/^60/, '')}` : '',
     icNumber: c.icNumber ?? '',
@@ -64,6 +66,7 @@ export function validateCustomerForm(v: CustomerFormValues): CustomerFormErrors 
 export function formToInput(v: CustomerFormValues): CustomerInput {
   const opt = (s: string) => (s.trim() ? s.trim() : undefined);
   return {
+    salutation: (SALUTATIONS as readonly string[]).includes(v.salutation) ? (v.salutation as Salutation) : undefined,
     name: v.name.trim(),
     phone: normalizeMyPhone(v.phone)!,
     icNumber: v.icNumber.trim() ? digitsOnly(v.icNumber) : undefined,

@@ -12,6 +12,7 @@ import { useSettings } from '@/features/settings/useSettings';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { TEMPLATE_CATEGORY_LABELS } from './labels';
 import { buildTemplateValues, renderTemplate, whatsappUrl, type LoanContext } from './template';
+import { appBaseUrl, buildFormUrl } from '@/features/customerForm/formLink';
 
 export interface ComposerLoan extends LoanContext {
   modelId?: string;
@@ -25,11 +26,13 @@ interface Props {
   loan?: ComposerLoan;
   followUp?: FollowUp;
   defaultCategory?: TemplateCategory;
+  /** Pre-select a template by name (e.g. "Borang maklumat pelanggan"). */
+  defaultTemplateName?: string;
 }
 
 const BLANK = '__blank__';
 
-export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defaultCategory }: Props) {
+export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defaultCategory, defaultTemplateName }: Props) {
   const toast = useToast();
   const settings = useSettings();
   const catalog = useCatalog();
@@ -47,7 +50,8 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
   useEffect(() => {
     if (!open || !templates) return;
     const cat: TemplateCategory = defaultCategory ?? (loan ? 'quotation' : followUp ? 'follow_up' : 'greeting');
-    setTemplateId(templates.find((t) => t.category === cat)?.id ?? templates[0]?.id ?? BLANK);
+    const byName = defaultTemplateName ? templates.find((t) => t.name.toLowerCase() === defaultTemplateName.toLowerCase()) : undefined;
+    setTemplateId(byName?.id ?? templates.find((t) => t.category === cat)?.id ?? templates[0]?.id ?? BLANK);
     setPhoneInput('');
     setMarkDone(true);
     // Only re-pick when the dialog opens or templates change — not on every parent render.
@@ -66,6 +70,10 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
   const modelId = loanCtx?.modelId ?? customer?.interestedModelId;
   const variantId = loanCtx?.modelId ? loanCtx.variantId : customer?.interestedVariantId;
   const template = templates?.find((t) => t.id === templateId);
+  const saPhone = normalizeMyPhone(settings.profile.phone);
+  const formLink = saPhone
+    ? buildFormUrl(appBaseUrl(), { saPhone, saName: settings.profile.name, ref: customer?.id, name: customer?.name, models: (catalog?.models ?? []).filter((m) => m.active).map((m) => m.name) })
+    : undefined;
 
   const rendered = useMemo(() => {
     if (!template) return { text: '', missing: [] as string[], unknown: [] as string[] };
@@ -76,10 +84,11 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
       variant: variantId ? catalog?.variantById.get(variantId) : undefined,
       loan: loanCtx ? { ...loanCtx, result: loanCtx.result ?? calculateLoan(loanCtx.input) } : undefined,
       nextFollowUp: followUp ?? (customer?.nextFollowUpAt ? { dueAt: customer.nextFollowUpAt } : undefined),
+      formLink: formLink,
     });
     return renderTemplate(template.body, values);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [template, customer, settings.profile, modelId, variantId, catalog, JSON.stringify(loanCtx?.input), loanCtx?.bankName, followUp?.dueAt]);
+  }, [template, customer, settings.profile, modelId, variantId, catalog, JSON.stringify(loanCtx?.input), loanCtx?.bankName, followUp?.dueAt, formLink]);
 
   useEffect(() => {
     if (open) setText(templateId === BLANK ? '' : rendered.text);
@@ -165,6 +174,7 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
               Maklumat belum lengkap: {[...new Set(placeholders)].map((p) => `[${p}]`).join(', ')}.
               {placeholders.some((p) => p.startsWith('sa_') || p === 'dealer' || p === 'cawangan') && <> Lengkapkan profil di <LinkButton to="/settings" variant="ghost" size="sm" className="h-auto px-1 underline">Tetapan</LinkButton>.</>}
               {placeholders.some((p) => ['harga', 'ansuran', 'deposit', 'pinjaman', 'tempoh', 'kadar'].includes(p)) && <> Pilih senario loan atau kira di kalkulator.</>}
+              {placeholders.includes('pautan_borang') && <> Isi <b>No. telefon</b> anda di Tetapan → Profil (borang dihantar ke nombor itu).</>}
             </div>
           </div>
         )}

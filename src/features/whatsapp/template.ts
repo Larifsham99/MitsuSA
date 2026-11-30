@@ -11,7 +11,8 @@ import type { ProfileSettings } from '@/features/settings/settingsRepo';
 
 export const TEMPLATE_VARIABLES = [
   { key: 'salam', label: 'Salam ikut masa', sample: 'Selamat pagi' },
-  { key: 'nama', label: 'Nama panggilan', sample: 'Ahmad' },
+  { key: 'nama', label: 'Nama (dengan panggilan)', sample: 'Encik Ahmad' },
+  { key: 'nama_pendek', label: 'Nama tanpa panggilan', sample: 'Ahmad' },
   { key: 'nama_penuh', label: 'Nama penuh', sample: 'Ahmad bin Ali' },
   { key: 'model', label: 'Model', sample: 'Triton' },
   { key: 'varian', label: 'Varian', sample: '2.4 Athlete AT' },
@@ -29,6 +30,7 @@ export const TEMPLATE_VARIABLES = [
   { key: 'sa_telefon', label: 'Telefon SA', sample: '012-345 6789' },
   { key: 'dealer', label: 'Pengedar', sample: 'Pengedar Contoh' },
   { key: 'cawangan', label: 'Cawangan', sample: 'Shah Alam' },
+  { key: 'pautan_borang', label: 'Pautan borang pelanggan', sample: 'https://…/#/borang?…' },
 ] as const;
 
 export type TemplateVar = (typeof TEMPLATE_VARIABLES)[number]['key'];
@@ -55,19 +57,27 @@ export interface LoanContext {
 }
 
 export interface TemplateContext {
-  customer?: Pick<Customer, 'name'>;
+  customer?: Pick<Customer, 'name' | 'salutation'>;
   profile: ProfileSettings;
   model?: VehicleModel;
   variant?: VehicleVariant;
   loan?: LoanContext;
   nextFollowUp?: Pick<FollowUp, 'dueAt'>;
+  /** Link to the customer self-service form (built by the caller). */
+  formLink?: string;
   now?: Date;
 }
 
 export function buildTemplateValues(ctx: TemplateContext): TemplateValues {
   const v: TemplateValues = { salam: greeting((ctx.now ?? new Date()).getHours()) };
   const set = (k: TemplateVar, val: string | undefined) => { if (val && val.trim()) v[k] = val.trim(); };
-  if (ctx.customer) { set('nama', shortName(ctx.customer.name)); set('nama_penuh', ctx.customer.name); }
+  if (ctx.customer) {
+    const short = shortName(ctx.customer.name);
+    set('nama', ctx.customer.salutation ? `${ctx.customer.salutation} ${short}` : short);
+    set('nama_pendek', short);
+    set('nama_penuh', ctx.customer.salutation ? `${ctx.customer.salutation} ${ctx.customer.name}` : ctx.customer.name);
+  }
+  set('pautan_borang', ctx.formLink);
   set('model', ctx.model?.name);
   set('varian', ctx.variant?.name);
   set('sa_nama', ctx.profile.name);

@@ -18,7 +18,12 @@ export const CUSTOMER_STATUSES = [
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
 /** Personal fields (stored as normal fields since v6 — earlier versions encrypted them). */
+export const SALUTATIONS = ['Encik', 'Cik', 'Puan', 'Tuan', "Dato'", 'Datin', 'Dr.'] as const;
+export type Salutation = (typeof SALUTATIONS)[number];
+
 export interface CustomerSecure {
+  /** How to address the customer in messages, e.g. "Encik". */
+  salutation?: Salutation;
   name: string;
   phone: string; // normalised, e.g. 60123456789
   icNumber?: string;

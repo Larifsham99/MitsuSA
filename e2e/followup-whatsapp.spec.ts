@@ -131,13 +131,13 @@ test('manage templates: create with variables, validate, delete and restore defa
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel(/Nama template/).fill('Promo hujung bulan');
   await dlg.getByLabel('Isi mesej').fill('Hai ');
-  await dlg.getByRole('button', { name: '+ Nama panggilan' }).click();
+  await dlg.getByRole('button', { name: '+ Nama (dengan panggilan)' }).click();
   await dlg.getByLabel('Isi mesej').press('End');
   await dlg.getByLabel('Isi mesej').pressSequentially(', promo {{salah}}');
   await dlg.getByRole('button', { name: 'Simpan' }).click();
   await expect(dlg.getByText('Pembolehubah tidak dikenali: {{salah}}')).toBeVisible();
   await dlg.getByLabel('Isi mesej').fill('Hai {{nama}}, promo {{model}} bulan ini!');
-  await expect(dlg.getByTestId('template-preview')).toHaveText('Hai Ahmad, promo Triton bulan ini!');
+  await expect(dlg.getByTestId('template-preview')).toHaveText('Hai Encik Ahmad, promo Triton bulan ini!');
   await dlg.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByTestId('template-card')).toHaveCount(defaults + 1);
 

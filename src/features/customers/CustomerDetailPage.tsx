@@ -1,4 +1,4 @@
-import { MessageCircle, MessagesSquare, Pencil, Phone, PhoneCall, StickyNote, Trash2, Users, } from 'lucide-react';
+import { FileInput, MessageCircle, MessagesSquare, Pencil, Phone, PhoneCall, StickyNote, Trash2, Users, } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CUSTOMER_STATUSES, type ActivityType, type CustomerStatus } from '@/core/db/types';
@@ -57,6 +57,7 @@ export function CustomerDetailPage() {
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [waOpen, setWaOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
 
   if (error) return <ErrorState message={error} />;
   if (loading) return <LoadingState />;
@@ -121,7 +122,10 @@ export function CustomerDetailPage() {
         <div className="flex items-center gap-4">
           <Avatar name={customer.name} className="size-14 text-base" />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-navy-900" data-testid="customer-name">{customer.name}</h2>
+            <h2 className="truncate text-lg font-bold text-navy-900">
+              {customer.salutation && <span className="mr-1 font-semibold text-slate-500" data-testid="customer-salutation">{customer.salutation}</span>}
+              <span data-testid="customer-name">{customer.name}</span>
+            </h2>
             <p className="text-sm text-slate-500">{formatMyPhone(customer.phone)}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <StatusBadge status={customer.status} />
@@ -129,9 +133,10 @@ export function CustomerDetailPage() {
             </div>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid grid-cols-3 gap-2">
           <AnchorButton href={`tel:+${customer.phone}`} variant="secondary" block icon={<Phone className="size-4" />}>Telefon</AnchorButton>
           <Button variant="secondary" block icon={<MessageCircle className="size-4 text-emerald-600" />} onClick={() => setWaOpen(true)}>WhatsApp</Button>
+          <Button variant="secondary" block icon={<FileInput className="size-4" />} onClick={() => setFormOpen(true)}>Borang</Button>
         </div>
       </Card>
 
@@ -156,6 +161,7 @@ export function CustomerDetailPage() {
       </div>
       <DocumentsCard customerId={customer.id} />
       <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer} />
+      <WhatsAppComposer open={formOpen} onClose={() => setFormOpen(false)} customer={customer} defaultTemplateName="Borang maklumat pelanggan" />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>

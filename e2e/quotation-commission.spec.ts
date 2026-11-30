@@ -50,6 +50,10 @@ test('commission is created on delivery, editable and tracked as received', asyn
 
   await page.goto('./#/commissions');
   await expect(page.getByTestId('commission-row')).toContainText('Lina Tan');
+  // Amounts are hidden by default, like a banking app.
+  await expect(page.getByTestId('com-Belum terima')).toHaveText('RM ••••');
+  await expect(page.getByTestId('commission-row')).not.toContainText('500');
+  await page.getByTestId('toggle-amounts').click();
   await expect(page.getByTestId('com-Belum terima')).toHaveText('RM 500');
   await page.getByRole('button', { name: 'Ubah jumlah Lina Tan' }).click();
   await page.getByRole('dialog').getByLabel('Komisen (RM)').fill('650');
@@ -58,4 +62,19 @@ test('commission is created on delivery, editable and tracked as received', asyn
   await page.getByLabel('Diterima: Lina Tan').check();
   await expect(page.getByTestId('com-Diterima')).toHaveText('RM 650');
   await expect(page.getByTestId('com-Belum terima')).toHaveText('RM 0');
+});
+
+test('commission amounts are hidden again when returning to the page', async ({ page }) => {
+  await addCustomer(page, { name: 'Unit Rahsia', phone: '0168889999' });
+  await page.getByLabel('Status jualan').selectOption('delivered');
+  await expect(page.getByText('Status: Lead → Diserahkan')).toBeVisible();
+  await page.goto('./#/commissions');
+  await page.getByTestId('toggle-amounts').click();
+  await expect(page.getByTestId('com-Belum terima')).not.toHaveText('RM ••••');
+  await page.getByTestId('toggle-amounts').click();
+  await expect(page.getByTestId('com-Belum terima')).toHaveText('RM ••••');
+  await page.getByTestId('toggle-amounts').click();
+  await page.goto('./#/');
+  await page.goto('./#/commissions');
+  await expect(page.getByTestId('com-Diterima')).toHaveText('RM ••••');
 });

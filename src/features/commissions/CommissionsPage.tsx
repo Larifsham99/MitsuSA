@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Pencil, Trash2, Wallet } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Trash2, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { db, periodOf } from '@/core/db/db';
@@ -47,7 +47,12 @@ function ReceivedToggle({ row, name }: { row: Commission; name: string }) {
   );
 }
 
+export const MASK = 'RM ••••';
+
 export function CommissionsPage() {
+  // Like a banking app: amounts start hidden on every visit; tap the eye to reveal.
+  const [show, setShow] = useState(false);
+  const money = (sen: number, opts?: { decimals?: boolean }) => (show ? formatRM(sen, opts) : MASK);
   const rows = useLiveQuery(() => db.commissions.toArray(), []);
   const { data: customers } = useCustomers();
   const catalog = useCatalog();
@@ -65,7 +70,13 @@ export function CommissionsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Komisen" subtitle="Direkod automatik bila pelanggan Diserahkan" />
+      <PageHeader title="Komisen" subtitle="Direkod automatik bila pelanggan Diserahkan"
+        actions={
+          <Button variant="secondary" size="icon" onClick={() => setShow((v) => !v)} aria-pressed={show} data-testid="toggle-amounts"
+            aria-label={show ? 'Sembunyikan jumlah' : 'Tunjukkan jumlah'}>
+            {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+          </Button>
+        } />
       {settings.commission.defaultAmountSen === 0 && (
         <Card className="flex items-center gap-3 p-4 text-sm">
           <p className="flex-1 text-slate-600">Komisen lalai per unit belum ditetapkan.</p>
@@ -81,14 +92,14 @@ export function CommissionsPage() {
       <div className="grid grid-cols-3 gap-3">
         {[
           { l: 'Unit', v: String(totals.units) },
-          { l: 'Diterima', v: formatRM(totals.receivedSen, { decimals: false }) },
-          { l: 'Belum terima', v: formatRM(totals.pendingSen, { decimals: false }) },
+          { l: 'Diterima', v: money(totals.receivedSen, { decimals: false }) },
+          { l: 'Belum terima', v: money(totals.pendingSen, { decimals: false }) },
         ].map((k) => (
           <Card key={k.l} className="p-3"><p className="text-lg font-bold text-navy-900" data-testid={`com-${k.l}`}>{k.v}</p><p className="text-xs text-slate-500">{k.l}</p></Card>
         ))}
       </div>
       {pendingAll.pendingSen > 0 && period !== 'all' && (
-        <p className="text-xs text-slate-500">Jumlah belum terima (semua bulan): <b className="text-brand-700">{formatRM(pendingAll.pendingSen)}</b></p>
+        <p className="text-xs text-slate-500">Jumlah belum terima (semua bulan): <b className="text-brand-700">{money(pendingAll.pendingSen)}</b></p>
       )}
       {!rows ? <ListSkeleton /> : list.length === 0 ? (
         <Card><EmptyState icon={Wallet} title="Tiada komisen untuk tempoh ini" description="Tandakan pelanggan sebagai Diserahkan untuk merekod komisen." /></Card>
@@ -104,7 +115,7 @@ export function CommissionsPage() {
                   <p className="text-xs text-slate-500">{(c && interestLabel(c, catalog)) || '—'} · {r.status === 'received' && r.receivedAt ? `diterima ${formatDate(r.receivedAt, 'short')}` : label(r.period)}</p>
                 </div>
                 <button type="button" onClick={() => setEditing(r)} className={cn('flex items-center gap-1 text-sm font-semibold', r.status === 'received' ? 'text-emerald-700' : 'text-navy-900')} aria-label={`Ubah jumlah ${c?.name ?? ''}`}>
-                  {formatRM(r.amountSen)} <Pencil className="size-3.5 text-slate-400" />
+                  {money(r.amountSen)} <Pencil className="size-3.5 text-slate-400" />
                 </button>
                 <button type="button" aria-label="Padam komisen" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700"
                   onClick={async () => { if (await confirm({ title: 'Padam rekod komisen?', message: c?.name ?? '', confirmLabel: 'Padam', tone: 'danger' })) await commissionRepo.remove(r.id); }}>

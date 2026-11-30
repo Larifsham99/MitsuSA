@@ -26,6 +26,7 @@ const ApplicationDetailPage = lazy(() => import('@/features/applications/Applica
 const CommissionsPage = lazy(() => import('@/features/commissions/CommissionsPage').then((m) => ({ default: m.CommissionsPage })));
 const AnalyticsPage = lazy(() => import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 const GuidePage = lazy(() => import('@/features/guide/GuidePage').then((m) => ({ default: m.GuidePage })));
+const ImportFormPage = lazy(() => import('@/features/customerForm/ImportFormPage').then((m) => ({ default: m.ImportFormPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
@@ -44,6 +45,7 @@ function Gate() {
           <Route path="customers/new" element={<CustomerFormPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
           <Route path="customers/:id/edit" element={<CustomerFormPage />} />
+          <Route path="terima" element={<ImportFormPage />} />
           <Route path="followups" element={<FollowUpsPage />} />
           <Route path="templates" element={<TemplatesPage />} />
           <Route path="more" element={<MorePage />} />

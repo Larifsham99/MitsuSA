@@ -43,13 +43,29 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       'Pergi ke **Pelanggan** dan tekan "Tambah".',
       'Isi **nama** dan **no. telefon** (wajib). Jika nombor sudah wujud, app akan beri amaran supaya tiada rekod berganda.',
+      'Pilih **Panggilan** (Encik / Cik / Puan / Tuan) – mesej WhatsApp akan menyapa pelanggan dengan betul, cth: “Selamat pagi Encik Ahmad”.',
       'Pilih **Sumber lead** (cth: Walk-in, Facebook) – ini digunakan dalam Analitik untuk tahu sumber mana paling banyak jadi jualan.',
       'Pilih **Model diminati** dan **Varian** jika sudah tahu. Status biarkan "Lead".',
       'Isi pekerjaan & pendapatan jika ada – app akan kira nisbah ansuran berbanding pendapatan nanti.',
       'Tekan "Simpan". Maklumat disimpan dalam telefon anda.',
     ],
-    tip: 'Tak sempat isi semua? Cukup nama + telefon dahulu. Lengkapkan kemudian dengan butang "Edit".',
+    tip: 'Tak sempat isi semua? Tekan "Borang" dalam profil pelanggan untuk hantar pautan borang melalui WhatsApp – pelanggan isi sendiri, dan maklumat sampai terus kepada anda tanpa perlu salin semula.',
     actions: [{ label: 'Tambah pelanggan', to: '/customers/new' }],
+  },
+  {
+    id: 'customer-form',
+    title: 'Borang pelanggan (pelanggan isi sendiri)',
+    icon: UserPlus,
+    when: 'Mahu maklumat lengkap pelanggan tanpa menaip sendiri.',
+    steps: [
+      'Pastikan **No. telefon** anda diisi di Tetapan → Profil – borang akan dihantar balik ke nombor itu.',
+      'Dalam profil pelanggan tekan "Borang" (atau di senarai Pelanggan tekan "Borang" → "Hantar borang kepada pelanggan"). Mesej WhatsApp dengan pautan borang siap ditaip – tekan "Buka WhatsApp".',
+      'Pelanggan buka pautan, isi borang di telefon mereka, tandakan persetujuan dan tekan "Semak & hantar" – WhatsApp mereka dibuka dengan mesej kepada anda.',
+      'Bila mesej sampai, **ketik pautan dalam mesej itu**. MitsuSA dibuka dengan maklumat pelanggan – semak dan tekan simpan.',
+      'Jika pautan tidak membuka MitsuSA: salin keseluruhan mesej, kemudian di Pelanggan tekan "Borang" → tampal → "Baca borang".',
+    ],
+    tip: 'Maklumat yang tidak diisi oleh pelanggan tidak akan memadam maklumat yang sudah anda simpan. Gambar IC / slip gaji: minta pelanggan hantar dalam WhatsApp yang sama, kemudian muat naik di kad Dokumen.',
+    actions: [{ label: 'Senarai pelanggan', to: '/customers' }, { label: 'Profil saya', to: '/settings' }],
   },
   {
     id: 'first-contact',
@@ -146,6 +162,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     when: 'Hujung bulan.',
     steps: [
       'Buka **Lagi → Komisen**. Setiap unit yang diserahkan ada rekod komisen. Ubah jumlah jika unit tertentu berbeza.',
+      'Jumlah komisen disembunyikan (RM ••••) seperti aplikasi bank – ketik ikon mata 👁 untuk lihat.',
       'Tandakan kotak bila komisen sudah diterima – ringkasan "Belum terima" membantu anda tuntut yang tertunggak.',
       'Buka **Lagi → Analitik** untuk lihat jualan sebulan, model paling laris, sumber lead terbaik dan kadar lulus setiap bank.',
     ],

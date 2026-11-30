@@ -24,7 +24,7 @@ describe('template rendering', () => {
   });
   it('fills customer, vehicle, loan (from the shared engine) and SA values', () => {
     const values = buildTemplateValues({
-      customer: { name: 'Ahmad bin Ali' },
+      customer: { name: 'Ahmad bin Ali', salutation: 'Encik' },
       profile,
       model: { name: 'Triton' } as never,
       variant: { name: '2.4 AT' } as never,
@@ -34,8 +34,14 @@ describe('template rendering', () => {
     });
     const r = renderTemplate('{{salam}} {{nama}}, {{model}} {{varian}}: {{ansuran}}/bln, {{tempoh}}, {{kadar}}, {{bank}}. {{sa_nama}} {{sa_telefon}} {{tarikh_followup}}', values);
     expect(r.missing).toEqual([]);
-    expect(r.text).toBe('Selamat pagi Ahmad, Triton 2.4 AT: RM 1,916.67/bln, 5 tahun, 3.00% flat, Bank A. Hafiz 012-345 6789 5 Dis 2026');
+    expect(r.text).toBe('Selamat pagi Encik Ahmad, Triton 2.4 AT: RM 1,916.67/bln, 5 tahun, 3.00% flat, Bank A. Hafiz 012-345 6789 5 Dis 2026');
   });
+  it('salutation: {{nama}} includes it, {{nama_pendek}} does not; form link variable', () => {
+    const v = buildTemplateValues({ customer: { name: 'Siti binti Abu', salutation: 'Puan' }, profile, formLink: 'https://x/#/borang?sa=1' });
+    expect(renderTemplate('{{nama}}|{{nama_pendek}}|{{nama_penuh}}|{{pautan_borang}}', v).text).toBe('Puan Siti|Siti|Puan Siti binti Abu|https://x/#/borang?sa=1');
+    expect(renderTemplate('{{nama}}', buildTemplateValues({ customer: { name: 'Raj' }, profile })).text).toBe('Raj');
+  });
+
   it('reports missing and unknown variables', () => {
     const r = renderTemplate('Hi {{nama}} {{ansuran}} {{tak_wujud}}', buildTemplateValues({ customer: { name: 'A' }, profile: DEFAULT_SETTINGS.profile }));
     expect(r.text).toBe('Hi A [ansuran] [tak_wujud]');
@@ -74,6 +80,15 @@ describe('templateRepo', () => {
     expect(await repo.restoreDefaults()).toBe(DEFAULT_TEMPLATES.length);
     expect(await repo.restoreDefaults()).toBe(0);
   });
+  it('gives existing users newly introduced default templates once', async () => {
+    await database.meta.put({ key: 'templatesSeeded', value: true }); // an older install, version 1
+    await database.messageTemplates.add({ id: 'x', name: 'Salam perkenalan', category: 'greeting', body: 'Hai', sortOrder: 1, createdAt: 1, updatedAt: 1 });
+    await repo.ensureDefaults();
+    expect((await database.messageTemplates.toArray()).map((t) => t.name).sort()).toEqual(['Borang maklumat pelanggan', 'Salam perkenalan']);
+    await repo.ensureDefaults();
+    expect(await database.messageTemplates.count()).toBe(2);
+  });
+
   it('validates template content', async () => {
     await expect(repo.create({ name: '', category: 'other', body: 'x' })).rejects.toThrow();
     await expect(repo.create({ name: 'a', category: 'other', body: '{{salah}}' })).rejects.toThrow('tidak dikenali');

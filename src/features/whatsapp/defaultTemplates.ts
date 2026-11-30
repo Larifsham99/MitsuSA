@@ -1,11 +1,18 @@
 import type { TemplateCategory } from '@/core/db/types';
 
 /** Starting templates only — fully editable/deletable in "Template WhatsApp". */
-export const DEFAULT_TEMPLATES: { name: string; category: TemplateCategory; body: string }[] = [
+/** `since`: template-set version that introduced it (existing users receive newer ones once). */
+export const DEFAULT_TEMPLATES: { name: string; category: TemplateCategory; body: string; since?: number }[] = [
   {
     name: 'Salam perkenalan',
     category: 'greeting',
     body: '{{salam}} {{nama}}, saya {{sa_nama}} dari {{dealer}}. Terima kasih atas minat anda terhadap Mitsubishi {{model}}. Jika ada sebarang pertanyaan, boleh terus WhatsApp saya di nombor ini. 😊',
+  },
+  {
+    name: 'Borang maklumat pelanggan',
+    category: 'documents',
+    since: 2,
+    body: '{{salam}} {{nama}}, untuk memudahkan urusan, mohon isi borang ringkas ini (kira-kira 2 minit). Selepas tekan "Hantar", maklumat akan sampai terus kepada saya melalui WhatsApp:\n\n{{pautan_borang}}\n\nTerima kasih! – {{sa_nama}}',
   },
   {
     name: 'Follow-up selepas lawatan',

@@ -1,10 +1,12 @@
-import { Plus, Search, SearchX, Users } from 'lucide-react';
+import { FileInput, Plus, Search, SearchX, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CUSTOMER_STATUSES, type CustomerStatus } from '@/core/db/types';
 import { Card, EmptyState, ErrorState, LinkButton, ListSkeleton, PageHeader, cn } from '@/components/ui';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { DemoCustomerButton } from '@/features/demo/SampleDataButtons';
+import { FormToolsDialog } from '@/features/customerForm/FormToolsDialog';
+import { Button } from '@/components/ui';
 import { CUSTOMER_STATUS_LABELS } from './customerLabels';
 import { filterCustomers, type CustomerFilter } from './customerSearch';
 import { CustomerRow } from './components';
@@ -29,6 +31,7 @@ export function CustomersPage() {
   const [sort, setSort] = useState<CustomerFilter['sort']>('updated');
   const { data, error, loading } = useCustomers();
   const catalog = useCatalog();
+  const [formTools, setFormTools] = useState(false);
 
   const filtered = useMemo(() => (data ? filterCustomers(data, { query, status, sort }) : []), [data, query, status, sort]);
   const counts = useMemo(() => {
@@ -44,7 +47,10 @@ export function CustomersPage() {
       <PageHeader
         title="Pelanggan"
         subtitle={data ? `${data.length} rekod` : undefined}
-        actions={<LinkButton to="/customers/new" icon={<Plus className="size-4" />}>Tambah</LinkButton>}
+        actions={<>
+          <Button variant="secondary" icon={<FileInput className="size-4" />} onClick={() => setFormTools(true)}>Borang</Button>
+          <LinkButton to="/customers/new" icon={<Plus className="size-4" />}>Tambah</LinkButton>
+        </>}
       />
 
       <div className="sticky top-14 z-20 -mx-4 space-y-3 bg-slate-100/95 px-4 pt-1 pb-3 backdrop-blur lg:top-0 lg:mx-0 lg:px-0">
@@ -113,6 +119,7 @@ export function CustomersPage() {
           {filtered.map((c) => <CustomerRow key={c.id} customer={c} catalog={catalog} />)}
         </Card>
       )}
+      <FormToolsDialog open={formTools} onClose={() => setFormTools(false)} />
     </div>
   );
 }

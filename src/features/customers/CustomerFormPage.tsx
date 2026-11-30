@@ -1,7 +1,7 @@
 import { AlertTriangle, Save } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CUSTOMER_STATUSES } from '@/core/db/types';
+import { CUSTOMER_STATUSES, SALUTATIONS } from '@/core/db/types';
 import { Button, Card, ErrorState, LoadingState, MoneyField, PageHeader, SelectField, TextAreaField, TextField, useToast } from '@/components/ui';
 import { useSettings } from '@/features/settings/useSettings';
 import { useCatalog } from '@/features/vehicles/hooks';
@@ -102,6 +102,10 @@ export function CustomerFormPage() {
       <PageHeader title={isEdit ? 'Edit Pelanggan' : 'Pelanggan Baharu'} back={isEdit ? `/customers/${id}` : '/customers'} />
 
       <Section title="Maklumat asas">
+        <SelectField label="Panggilan" name="salutation" value={values.salutation} onChange={(e) => set('salutation', e.target.value)} hint="Digunakan dalam mesej WhatsApp, cth: “Encik Ahmad”">
+          <option value="">— Tiada —</option>
+          {SALUTATIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+        </SelectField>
         <TextField label="Nama penuh" required name="name" autoComplete="off" value={values.name} onChange={(e) => set('name', e.target.value)} error={errors.name} />
         <div className="space-y-1.5">
           <TextField label="No. telefon" required name="phone" type="tel" inputMode="tel" placeholder="012-345 6789" value={values.phone} onChange={(e) => set('phone', e.target.value)} error={errors.phone} />

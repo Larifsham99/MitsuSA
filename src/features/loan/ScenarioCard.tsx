@@ -38,7 +38,7 @@ export function ScenarioCard({ customerId }: { customerId: string }) {
               </div>
               <button type="button" aria-label="Sebut harga PDF" disabled={quotation.busy} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
                 onClick={() => quotation.run({
-                  customer: customer ? { id: customer.id, name: customer.name, phone: customer.phone } : undefined,
+                  customer: customer ? { id: customer.id, name: customer.salutation ? `${customer.salutation} ${customer.name}` : customer.name, phone: customer.phone } : undefined,
                   vehicle: { model: s.modelId ? catalog?.modelById.get(s.modelId)?.name : undefined, variant: s.variantId ? catalog?.variantById.get(s.variantId)?.name : undefined },
                   loan: { input: s.input, result: s.result },
                   bankName: s.bankId ? banks?.bankById.get(s.bankId)?.name : undefined,
