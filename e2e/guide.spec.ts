@@ -11,7 +11,7 @@ test('guide: open from dashboard, follow a chapter link, track progress across r
   const setup = page.getByTestId('guide-chapter').filter({ hasText: 'Persediaan awal' });
   await expect(setup.getByText('kunci skrin').first()).toBeVisible();
   await setup.getByLabel('Saya faham').click(); // chapter then collapses and the next one opens
-  await expect(page.getByTestId('guide-progress')).toHaveText('8%');
+  await expect(page.getByTestId('guide-progress')).toHaveText('7%');
 
   // Next chapter (new lead) is opened automatically; its button leads to the customer form.
   const lead = page.getByTestId('guide-chapter').filter({ hasText: '1. Dapat lead baharu' });
@@ -22,7 +22,7 @@ test('guide: open from dashboard, follow a chapter link, track progress across r
   await page.reload();
   await unlock(page);
   await page.goto('./#/guide');
-  await expect(page.getByTestId('guide-progress')).toHaveText('8%');
+  await expect(page.getByTestId('guide-progress')).toHaveText('7%');
 
   // Dismiss the dashboard card.
   await page.goto('./#/');

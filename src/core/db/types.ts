@@ -33,7 +33,17 @@ export interface CustomerSecure {
   employer?: string;
   monthlyIncomeSen?: Sen;
   notes?: string;
+  /** Individual buyer or a company (for the VSO and PDPA forms). */
+  buyerType?: BuyerType;
+  companyName?: string;
+  companyRegNo?: string;
+  /** PDPA purposes the customer ticked (indexes into PDPA_PURPOSES). */
+  pdpaPurposes?: number[];
+  pdpaConsentAt?: Timestamp;
 }
+
+export const BUYER_TYPES = ['individual', 'corporate'] as const;
+export type BuyerType = (typeof BUYER_TYPES)[number];
 
 /** Non-sensitive, indexable fields. */
 export interface CustomerMeta {
@@ -295,6 +305,39 @@ export interface Commission {
   /** Delivery month "YYYY-MM" (for monthly totals). */
   period: string;
   receivedAt?: Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+// ───────────── Vehicle sales orders (v6) ─────────────
+
+/** Amounts on the dealer's Vehicle Sales Order, in sen. Totals are always recomputed, never stored. */
+export const SALES_ORDER_AMOUNTS = [
+  'sellingPrice', 'inspection', 'numberPlate', 'accessories', 'extra', 'less1', 'less2', 'roadTax', 'registrationFee',
+  'hpOwnership', 'insurancePremium', 'ncd', 'windscreen', 'deposit', 'downpayment', 'tradeIn',
+] as const;
+export type SalesOrderAmount = (typeof SALES_ORDER_AMOUNTS)[number];
+
+export interface SalesOrder {
+  id: ID;
+  customerId: ID;
+  /** Dealer's VSO number (free text, may be empty until the dealer assigns one). */
+  orderNo: string;
+  date: Timestamp;
+  /** Snapshot of the buyer as printed (the customer record may change later). */
+  buyer: { buyerType: BuyerType; name: string; icNumber: string; address: string; companyName: string; companyRegNo: string };
+  soldBy: string;
+  vehicle: { variantId?: ID; makeModel: string; colour: string; cubicCapacity: string; yearMake: string; regNo: string };
+  amounts: Partial<Record<SalesOrderAmount, Sen>>;
+  labels: { extra: string; less1: string; less2: string };
+  ncdPct: string;
+  finance: { bank: string; branch: string; loanAmountSen?: Sen; tenureMonths?: number; rate: string };
+  delivery: '1-2' | '2-3' | '3-4' | 'other' | '';
+  deliveryOther: string;
+  regSelection: 'yes' | 'no' | '';
+  depositPaidSen?: Sen;
+  chequeNo: string;
+  pdpaPurposes: number[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

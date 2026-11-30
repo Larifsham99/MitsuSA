@@ -6,7 +6,8 @@
  *  3. The SA taps the import link (or pastes the message) → reviews → saves. Nothing is retyped.
  * Data travels only inside WhatsApp. Everything is validated again on import (links can be edited by anyone).
  */
-import { SALUTATIONS, type Salutation } from '@/core/db/types';
+import { BUYER_TYPES, SALUTATIONS, type BuyerType, type Salutation } from '@/core/db/types';
+import { PDPA_PURPOSES } from '@/features/salesOrder/pdpaPurposes';
 import { formatRM, parseRM } from '@/core/money';
 import { digitsOnly, formatMyKad, formatMyPhone, isValidEmail, isValidMyKad, normalizeMyPhone } from '@/core/validation';
 
@@ -35,6 +36,11 @@ export interface FormSubmission {
   address?: string;
   model?: string;
   notes?: string;
+  buyerType?: BuyerType;
+  companyName?: string;
+  companyRegNo?: string;
+  /** PDPA purposes ticked (indexes into PDPA_PURPOSES). */
+  pdpa?: number[];
   consentAt: number;
 }
 
@@ -90,7 +96,17 @@ export interface FormValues {
   address: string;
   model: string;
   notes: string;
+  buyerType: string;
+  companyName: string;
+  companyRegNo: string;
+  pdpa: number[];
   consent: boolean;
+}
+
+export function cleanPurposes(list: unknown): number[] {
+  if (!Array.isArray(list)) return [];
+  const ok = list.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < PDPA_PURPOSES.length);
+  return [...new Set(ok)].sort((a, b) => a - b);
 }
 
 export type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -104,6 +120,11 @@ export function validateFormValues(v: FormValues): FormErrors {
   if (v.email.trim() && !isValidEmail(v.email)) e.email = 'E-mel tidak sah';
   if (v.income.trim()) { const sen = parseRM(v.income); if (sen === null || sen < 0) e.income = 'Jumlah tidak sah (cth: 4500)'; }
   if (v.salutation && !(SALUTATIONS as readonly string[]).includes(v.salutation)) e.salutation = 'Pilihan tidak sah';
+  if (v.buyerType && !(BUYER_TYPES as readonly string[]).includes(v.buyerType)) e.buyerType = 'Pilihan tidak sah';
+  if (v.buyerType === 'corporate') {
+    if (!v.companyName.trim()) e.companyName = 'Sila isi nama syarikat';
+    if (!v.companyRegNo.trim()) e.companyRegNo = 'Sila isi no. pendaftaran syarikat';
+  }
   if (!v.consent) e.consent = 'Sila tandakan persetujuan';
   return e;
 }
@@ -126,6 +147,10 @@ export function valuesToSubmission(v: FormValues, ref?: string, now = Date.now()
     address: clip(v.address, MAX.address),
     model: clip(v.model, MAX.text),
     notes: clip(v.notes, MAX.notes),
+    buyerType: (BUYER_TYPES as readonly string[]).includes(v.buyerType) ? (v.buyerType as BuyerType) : undefined,
+    companyName: v.buyerType === 'corporate' ? clip(v.companyName, MAX.text) : undefined,
+    companyRegNo: v.buyerType === 'corporate' ? clip(v.companyRegNo, MAX.text) : undefined,
+    pdpa: v.pdpa.length ? cleanPurposes(v.pdpa) : undefined,
     consentAt: now,
   };
 }
@@ -146,6 +171,7 @@ export function decodeSubmission(d: string): FormSubmission {
     occupation: str('occupation'), employer: str('employer'),
     income: typeof raw.monthlyIncomeSen === 'number' && Number.isSafeInteger(raw.monthlyIncomeSen) ? String(raw.monthlyIncomeSen / 100) : '',
     address: str('address'), model: str('model'), notes: str('notes'), consent: typeof raw.consentAt === 'number',
+    buyerType: str('buyerType'), companyName: str('companyName'), companyRegNo: str('companyRegNo'), pdpa: cleanPurposes(raw.pdpa),
   };
   const errors = validateFormValues(values);
   const first = Object.values(errors)[0];
@@ -178,6 +204,8 @@ export function submissionMessage(s: FormSubmission, base: string, saName: strin
     s.address && `Alamat: ${s.address}`,
     s.model && `Model diminati: ${s.model}`,
     s.notes && `Catatan: ${s.notes}`,
+    s.buyerType === 'corporate' && `Syarikat: ${s.companyName ?? ''} (${s.companyRegNo ?? ''})`,
+    s.pdpa && `PDPA: bersetuju ${s.pdpa.length}/${PDPA_PURPOSES.length} tujuan`,
     '',
     'Simpan terus ke MitsuSA:',
     importUrl(base, s),

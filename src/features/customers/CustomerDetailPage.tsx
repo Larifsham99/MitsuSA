@@ -15,6 +15,7 @@ import { ScenarioCard } from '@/features/loan/ScenarioCard';
 import { CustomerFollowUpCard } from '@/features/followups/CustomerFollowUpCard';
 import { CustomerApplicationsCard } from '@/features/applications/CustomerApplicationsCard';
 import { DocumentsCard } from '@/features/documents/DocumentsCard';
+import { SalesOrdersCard } from '@/features/salesOrder/SalesOrdersCard';
 import { WhatsAppComposer } from '@/features/whatsapp/WhatsAppComposer';
 
 function InfoRow({ label, value }: { label: string; value: ReactNode }) {
@@ -159,6 +160,7 @@ export function CustomerDetailPage() {
         <ScenarioCard customerId={customer.id} />
         <CustomerApplicationsCard customerId={customer.id} />
       </div>
+      <SalesOrdersCard customerId={customer.id} />
       <DocumentsCard customerId={customer.id} />
       <WhatsAppComposer open={waOpen} onClose={() => setWaOpen(false)} customer={customer} />
       <WhatsAppComposer open={formOpen} onClose={() => setFormOpen(false)} customer={customer} defaultTemplateName="Borang maklumat pelanggan" />
@@ -175,6 +177,8 @@ export function CustomerDetailPage() {
             <InfoRow label="Majikan" value={customer.employer} />
             <InfoRow label="Pendapatan" value={customer.monthlyIncomeSen !== undefined ? `${formatRM(customer.monthlyIncomeSen)} / bulan` : undefined} />
             <InfoRow label="Alamat" value={customer.address && <span className="whitespace-pre-line">{customer.address}</span>} />
+            <InfoRow label="Syarikat" value={customer.buyerType === 'corporate' ? [customer.companyName, customer.companyRegNo].filter(Boolean).join(' · ') : undefined} />
+            <InfoRow label="PDPA" value={customer.pdpaPurposes ? `${customer.pdpaPurposes.length}/8 tujuan dipersetujui` : undefined} />
             <InfoRow label="Didaftar" value={formatDate(customer.createdAt)} />
           </dl>
           {customer.notes && (

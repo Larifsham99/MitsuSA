@@ -9,7 +9,7 @@ describe('database schema', () => {
     await d.open();
     expect(d.verno).toBe(CURRENT_SCHEMA_VERSION);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['activities', 'bankRates', 'banks', 'commissions', 'customers', 'documents', 'followUps', 'loanApplications', 'loanScenarios', 'messageTemplates', 'meta', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
+      ['activities', 'bankRates', 'banks', 'commissions', 'customers', 'documents', 'followUps', 'loanApplications', 'loanScenarios', 'messageTemplates', 'meta', 'salesOrders', 'settings', 'vehicleModels', 'vehiclePrices', 'vehicleVariants'].sort(),
     );
   });
 

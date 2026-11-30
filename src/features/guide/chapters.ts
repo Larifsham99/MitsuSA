@@ -142,6 +142,21 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     actions: [{ label: 'Buka Loan Tracker', to: '/applications' }],
   },
   {
+    id: 'sales-order',
+    title: 'Borang VSO & PDPA (Sales Order)',
+    icon: FileCheck2,
+    when: 'Pelanggan setuju beli – sebelum ambil deposit & tandatangan.',
+    steps: [
+      'Hantar "Borang" kepada pelanggan dahulu: dia isi sendiri nama, IC, alamat, syarikat (jika beli atas nama syarikat) dan tanda tujuan PDPA.',
+      'Dalam profil pelanggan, tekan "Buat VSO". Maklumat pembeli, PDPA, harga & bank sudah diisi daripada rekod dan senario loan.',
+      'Lengkapkan model, warna, harga (jumlah dikira automatik seperti dalam borang), tempoh penghantaran dan deposit.',
+      'Tekan "Jana PDF": borang VSO pengedar (versi bersih) + borang PDPA asal, siap ditanda. Cetak, pelanggan tandatangan.',
+      'Salinan PDF disimpan dalam Dokumen pelanggan, dan maklumat pembeli dikemas kini dalam rekod – tiada taip dua kali.',
+    ],
+    tip: 'No. VSO boleh dibiar kosong dan diisi kemudian bila pengedar beri nombor.',
+    actions: [{ label: 'Senarai pelanggan', to: '/customers' }],
+  },
+  {
     id: 'approval',
     title: '7. Keputusan bank & penyerahan kereta',
     icon: CheckCircle2,

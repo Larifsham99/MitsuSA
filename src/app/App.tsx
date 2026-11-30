@@ -11,6 +11,7 @@ import { SyncProvider } from '@/features/sync/SyncProvider';
 
 // Route-level code splitting (all chunks are precached by the service worker, so offline still works).
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const SalesOrderPage = lazy(() => import('@/features/salesOrder/SalesOrderPage').then((m) => ({ default: m.SalesOrderPage })));
 const CustomersPage = lazy(() => import('@/features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })));
 const CustomerFormPage = lazy(() => import('@/features/customers/CustomerFormPage').then((m) => ({ default: m.CustomerFormPage })));
 const CustomerDetailPage = lazy(() => import('@/features/customers/CustomerDetailPage').then((m) => ({ default: m.CustomerDetailPage })));
@@ -45,6 +46,8 @@ function Gate() {
           <Route path="customers/new" element={<CustomerFormPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />
           <Route path="customers/:id/edit" element={<CustomerFormPage />} />
+          <Route path="customers/:id/vso" element={<SalesOrderPage />} />
+          <Route path="customers/:id/vso/:orderId" element={<SalesOrderPage />} />
           <Route path="terima" element={<ImportFormPage />} />
           <Route path="followups" element={<FollowUpsPage />} />
           <Route path="templates" element={<TemplatesPage />} />

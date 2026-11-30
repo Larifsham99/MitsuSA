@@ -12,7 +12,7 @@ export const SYNC_MARK = '__fromSync';
 /** Every table except `meta` (device-local: vault, lockout, backup date, guide progress…). */
 export const SYNC_TABLES = [
   'customers', 'activities', 'vehicleModels', 'vehicleVariants', 'vehiclePrices', 'settings', 'banks', 'bankRates',
-  'loanScenarios', 'followUps', 'messageTemplates', 'loanApplications', 'documents', 'commissions',
+  'loanScenarios', 'followUps', 'messageTemplates', 'loanApplications', 'documents', 'commissions', 'salesOrders',
 ] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];
 

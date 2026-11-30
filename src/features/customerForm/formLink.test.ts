@@ -8,6 +8,7 @@ const BASE = 'https://larifsham99.github.io/MitsuSA/';
 const values: FormValues = {
   salutation: 'Encik', name: 'Ahmad bin Ali', phone: '012-345 6789', icNumber: '900101-14-5678', email: ' A@B.MY ',
   occupation: 'Guru', employer: 'KPM', income: '4,500', address: 'No 1, Jalan Mawar, Shah Alam', model: 'Xpander', notes: 'Mahu test drive', consent: true,
+  buyerType: 'individual', companyName: '', companyRegNo: '', pdpa: [],
 };
 
 describe('customer self-service form links', () => {
@@ -49,5 +50,18 @@ describe('customer self-service form links', () => {
 
   it('keeps links reasonably short for WhatsApp', () => {
     expect(importUrl(BASE, valuesToSubmission(values)).length).toBeLessThan(800);
+  });
+
+  it('carries buyer type, company and PDPA purposes through the link (cleaned)', () => {
+    const corp = { ...values, buyerType: 'corporate', companyName: 'Ali Trading Sdn Bhd', companyRegNo: '201901000123', pdpa: [7, 0, 2, 2] };
+    expect(validateFormValues({ ...corp, companyName: '' }).companyName).toBeTruthy();
+    const s = valuesToSubmission(corp, undefined, 1000);
+    expect(s.pdpa).toEqual([0, 2, 7]);
+    const back = decodeSubmission(encodeSubmission(s));
+    expect(back).toMatchObject({ buyerType: 'corporate', companyName: 'Ali Trading Sdn Bhd', companyRegNo: '201901000123', pdpa: [0, 2, 7] });
+    // Tampered indexes are dropped; company fields are ignored for individuals.
+    expect(decodeSubmission(encodeSubmission({ ...s, pdpa: [1, 99, -1] as number[] })).pdpa).toEqual([1]);
+    expect(valuesToSubmission({ ...corp, buyerType: 'individual' }).companyName).toBeUndefined();
+    expect(submissionMessage(s, BASE, 'Hafiz')).toContain('PDPA: bersetuju 3/8 tujuan');
   });
 });

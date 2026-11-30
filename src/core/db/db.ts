@@ -3,6 +3,7 @@ import { stampMiddleware } from '../sync/stamp';
 import type {
   ActivityRecord,
   Commission,
+  SalesOrder,
   Bank,
   BankRate,
   LoanScenario,
@@ -55,6 +56,10 @@ export const SCHEMA_VERSIONS: Record<number, Record<string, string>> = {
   5: {
     commissions: 'id, &customerId, period, status',
   },
+  // v6: vehicle sales orders (VSO + PDPA forms). Additive only.
+  6: {
+    salesOrders: 'id, customerId, createdAt, [customerId+createdAt]',
+  },
 };
 
 export function periodOf(t: number): string {
@@ -104,6 +109,7 @@ export class MitsuDB extends Dexie {
   loanApplications!: EntityTable<LoanApplicationRecord, 'id'>;
   documents!: EntityTable<DocumentRecord, 'id'>;
   commissions!: EntityTable<Commission, 'id'>;
+  salesOrders!: EntityTable<SalesOrder, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -113,6 +119,7 @@ export class MitsuDB extends Dexie {
     this.version(3).stores(SCHEMA_VERSIONS[3]!).upgrade(migrateV3);
     this.version(4).stores(SCHEMA_VERSIONS[4]!);
     this.version(5).stores(SCHEMA_VERSIONS[5]!).upgrade(migrateV5);
+    this.version(6).stores(SCHEMA_VERSIONS[6]!);
   }
 }
 

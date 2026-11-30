@@ -84,6 +84,12 @@ src/
 - **Komisen**: satu jumlah lalai per unit (Tetapan). Rekod dicipta automatik bila pelanggan ditanda *Diserahkan* (sekali sahaja), boleh diubah jumlah setiap unit, ditanda *Diterima*. Ringkasan bulanan.
 - Ciri lanjutan (bonus sasaran, peratus, ikut model) sengaja belum dibina – tambah bila perlu.
 
+### Borang VSO & PDPA pengedar
+- `features/salesOrder/vsoPdf.ts` melukis semula borang *Vehicle Sales Order* pengedar sebagai vektor (kedudukan & saiz tulisan diukur daripada borang asal; fon Carlito – sama metrik dengan Calibri – dinamakan semula "MitsuSA Form Sans" mengikut lesen OFL, `public/fonts/`).
+- `pdpaPdf.ts` menanda terus di atas PDF *Privacy Notice* asal (`public/forms/pdpa-notice.pdf`) – kandungannya tidak diubah.
+- Data disimpan dalam jadual `salesOrders` (DB v6, ikut sync & backup). Jumlah (Total Retail, OTR, Balance) sentiasa dikira semula, tidak disimpan. Butiran pembeli & PDPA turut dikemas kini dalam rekod pelanggan.
+- Pratonton tanpa pelayar: `node --experimental-strip-types` boleh menjalankan `vsoPdf.ts`/`pdpaPdf.ts` terus (tiada import app).
+
 ### Keselamatan (mod ringkas)
 - Data disimpan **tanpa enkripsi** dalam peranti (IndexedDB) – tiada PIN wajib, tiada kod pemulihan.
 - **PIN pilihan** (kunci skrin sahaja, dimatikan secara lalai): hanya hash PBKDF2 PIN disimpan; percubaan salah dihadkan. Lupa PIN → sahkan dengan log masuk Google (jika sync aktif).

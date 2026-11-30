@@ -5,6 +5,8 @@ import { ensureCommission } from '@/features/commissions/commissionRepo';
 
 export type CustomerInput = Omit<CustomerMeta, 'id' | 'createdAt' | 'updatedAt' | 'statusChangedAt'> & CustomerSecure;
 
+const KEPT_FIELDS = ['buyerType', 'companyName', 'companyRegNo', 'pdpaPurposes', 'pdpaConsentAt'] as const;
+
 /** Drops empty optional values so cleared fields are really removed. */
 function clean(input: CustomerInput): CustomerInput {
   const out: Record<string, unknown> = {};
@@ -48,7 +50,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
       if (!input.name?.trim()) throw new Error('Nama pelanggan diperlukan');
       const now = Date.now();
       const statusChanged = existing.status !== input.status;
+      // Fields the customer form doesn't edit (set by the online form / sales order) are kept.
+      const kept = Object.fromEntries(KEPT_FIELDS.filter((k) => !(k in input) && existing[k] !== undefined).map((k) => [k, existing[k]]));
       const record: CustomerRecord = {
+        ...kept,
         ...clean({ ...input, name: input.name.trim() }),
         id,
         createdAt: existing.createdAt,
@@ -92,9 +97,10 @@ export function createCustomerRepo(database: MitsuDB = db) {
 
     /** Deletes the customer and all related records. */
     async remove(id: ID): Promise<void> {
-      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps, database.loanApplications, database.documents, database.commissions], async () => {
+      await database.transaction('rw', [database.customers, database.activities, database.loanScenarios, database.followUps, database.loanApplications, database.documents, database.commissions, database.salesOrders], async () => {
         await database.activities.where('customerId').equals(id).delete();
         await database.commissions.where('customerId').equals(id).delete();
+        await database.salesOrders.where('customerId').equals(id).delete();
         await database.loanApplications.where('customerId').equals(id).delete();
         await database.documents.where('customerId').equals(id).delete();
         await database.loanScenarios.where('customerId').equals(id).delete();
