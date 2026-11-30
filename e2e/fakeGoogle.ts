@@ -23,7 +23,12 @@ export class FakeDrive {
       r.fulfill({
         contentType: 'application/javascript',
         body: `window.google = { accounts: { oauth2: {
-          initTokenClient: (c) => ({ requestAccessToken: () => setTimeout(() => c.callback({ access_token: 'fake-token', expires_in: 3600 }), 10) }),
+          initTokenClient: (c) => ({ requestAccessToken: () => {
+            const n = Number(localStorage.getItem('fake.tokenRequests') || '0') + 1;
+            localStorage.setItem('fake.tokenRequests', String(n));
+            localStorage.setItem('fake.loginHint', c.login_hint || '');
+            setTimeout(() => c.callback({ access_token: 'fake-token', expires_in: 3600 }), 10);
+          } }),
           revoke: () => {} } } };`,
       }),
     );
@@ -38,6 +43,7 @@ export class FakeDrive {
     const json = (body: unknown, status = 200) => route.fulfill({ status, headers: { ...this.cors, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: this.cors });
     if (req.headers()['authorization'] !== 'Bearer fake-token') return json({ error: 'unauthorized' }, 401);
+    if (url.pathname === '/drive/v3/about') return json({ user: { emailAddress: 'sa@example.com' } });
 
     const idMatch = /\/files\/([^/?]+)/.exec(url.pathname);
     if (url.pathname === '/drive/v3/files' && req.method() === 'GET') {

@@ -3,6 +3,7 @@
  * Files: "mitsusa-sync.bin" (encrypted state) and "doc-<id>.bin" (encrypted document bytes).
  */
 import { SyncConflictError, type SyncTransport } from './engine';
+import { clearToken } from './googleAuth';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
@@ -19,7 +20,7 @@ export class DriveTransport implements SyncTransport {
 
   private async req(url: string, init: RequestInit = {}): Promise<Response> {
     const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${await this.token()}` } });
-    if (res.status === 401) throw new TokenExpiredError();
+    if (res.status === 401) { clearToken(); throw new TokenExpiredError(); }
     if (res.status === 403) throw new Error('Google Drive menolak akses (semak Google Drive API diaktifkan dan akaun ialah test user)');
     if (!res.ok && res.status !== 404) throw new Error(`Google Drive ralat ${res.status}`);
     return res;

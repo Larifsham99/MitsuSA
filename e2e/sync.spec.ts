@@ -53,6 +53,34 @@ test('two devices share the same data through Google Drive (Google sign-in only)
   await ctx.close();
 });
 
+test('reopening the app and tapping sync does not ask for the Google account again', async ({ page, context }) => {
+  const drive = new FakeDrive();
+  await drive.install(context);
+  await setupVault(page);
+  await connect(page);
+  await expect(page.getByText('Google Drive disambungkan')).toBeVisible();
+  const requests = () => page.evaluate(() => Number(localStorage.getItem('fake.tokenRequests')));
+  expect(await requests()).toBe(1);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mitsusa.googleAccount'))).toBe('"sa@example.com"');
+
+  await page.reload(); // app closed and opened again
+  await unlock(page);
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId('sync-indicator').locator('visible=true').click();
+    await expect(page.getByText(/Sync selesai/).first()).toBeVisible();
+  }
+  expect(await requests()).toBe(1); // no new Google prompt
+
+  // When Google does ask again (token expired), the remembered account is suggested — no account picker.
+  await page.evaluate(() => localStorage.removeItem('mitsusa.googleToken'));
+  await page.reload();
+  await unlock(page);
+  await page.getByTestId('sync-indicator').locator('visible=true').click();
+  await expect(page.getByText(/Sync selesai/).first()).toBeVisible();
+  expect(await requests()).toBe(2);
+  expect(await page.evaluate(() => localStorage.getItem('fake.loginHint'))).toBe('sa@example.com');
+});
+
 /** Puts an OLD encrypted sync file (another device's key) into the fake Drive. */
 async function driveWithOldFile(page: Page, drive: FakeDrive, name: string) {
   await page.goto('./');
