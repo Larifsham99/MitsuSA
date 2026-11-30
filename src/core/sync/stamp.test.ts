@@ -38,7 +38,7 @@ describe('sync stamp middleware', () => {
     await d.meta.put({ key: 'x', value: 1 });
     expect((await d.meta.get('x')) as unknown as Record<string, unknown>).not.toHaveProperty('_m');
     const data = new Uint8Array([1, 2, 3]).buffer;
-    await d.documents.add({ id: 'doc', customerId: 'c', typeId: 't', typeLabel: 'T', mime: 'image/png', size: 3, metaEnc: 'v1.a.b', data, createdAt: 1 });
+    await d.documents.add({ id: 'doc', customerId: 'c', typeId: 't', typeLabel: 'T', mime: 'image/png', size: 3, fileName: 'f.png', data, createdAt: 1 });
     const doc = (await d.documents.get('doc'))!;
     expect(doc.data.byteLength).toBe(3);
     expect((doc as unknown as { _m: number })._m).toBeGreaterThan(0);

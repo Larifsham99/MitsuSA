@@ -1,4 +1,3 @@
-import { decryptJSON, encryptJSON, encryptString } from '@/core/crypto/crypto';
 import { db, newId, type MitsuDB } from '@/core/db/db';
 import {
   CUSTOMER_STATUSES,
@@ -52,31 +51,28 @@ const CUSTOMER_TARGET: Partial<Record<ApplicationStatus, CustomerStatus>> = {
   approved: 'approved',
 };
 
-async function encSecure(key: CryptoKey, s: ApplicationSecure): Promise<string | undefined> {
-  const clean: ApplicationSecure = {};
-  for (const k of ['officerName', 'officerPhone', 'notes'] as const) if (s[k]?.trim()) clean[k] = s[k]!.trim();
-  return Object.keys(clean).length ? encryptJSON(key, clean) : undefined;
+function cleanSecure(s: ApplicationSecure): ApplicationSecure {
+  const out: ApplicationSecure = {};
+  for (const k of ['officerName', 'officerPhone', 'notes'] as const) if (s[k]?.trim()) out[k] = s[k]!.trim();
+  return out;
 }
 
 export function createApplicationRepo(database: MitsuDB = db) {
   const tables = [database.loanApplications, database.customers, database.activities];
 
-  async function act(key: CryptoKey, customerId: ID, summary: string, at: number, type: ActivityRecord['type'] = 'status_changed'): Promise<ActivityRecord> {
-    return { id: newId(), customerId, type, at, enc: await encryptString(key, summary) };
+  function act(customerId: ID, summary: string, at: number, type: ActivityRecord['type'] = 'status_changed'): ActivityRecord {
+    return { id: newId(), customerId, type, at, summary };
   }
 
-  /**
-   * Plans moving the customer forward in the pipeline when an application reaches a milestone.
-   * Encryption happens here, BEFORE the transaction (Web Crypto inside an IDB transaction commits it early).
-   */
-  async function planAdvance(key: CryptoKey, customerId: ID, appStatus: ApplicationStatus, now: number) {
+  /** Plans moving the customer forward in the pipeline when an application reaches a milestone. */
+  async function planAdvance(customerId: ID, appStatus: ApplicationStatus, now: number) {
     const target = CUSTOMER_TARGET[appStatus];
     if (!target) return undefined;
     const c = await database.customers.get(customerId);
     if (!c) return undefined;
     const next = advancedCustomerStatus(c.status, target);
     if (!next) return undefined;
-    const activity = await act(key, customerId, `Status: ${CUSTOMER_STATUS_LABELS[c.status]} → ${CUSTOMER_STATUS_LABELS[next]} (automatik)`, now);
+    const activity = act(customerId, `Status: ${CUSTOMER_STATUS_LABELS[c.status]} → ${CUSTOMER_STATUS_LABELS[next]} (automatik)`, now);
     return { from: c.status, next, activity };
   }
 
@@ -89,7 +85,7 @@ export function createApplicationRepo(database: MitsuDB = db) {
   }
 
   return {
-    async create(key: CryptoKey, input: ApplicationInput, status: ApplicationStatus = 'draft'): Promise<ID> {
+    async create(input: ApplicationInput, status: ApplicationStatus = 'draft'): Promise<ID> {
       const err = validateApplication(input);
       if (err) throw new Error(err);
       if (!(await database.customers.get(input.customerId))) throw new Error('Pelanggan tidak dijumpai');
@@ -103,12 +99,12 @@ export function createApplicationRepo(database: MitsuDB = db) {
         status,
         submittedAt: status === 'draft' ? undefined : now,
         history: [{ status, at: now }],
-        enc: await encSecure(key, { officerName, officerPhone, notes }),
+        ...cleanSecure({ officerName, officerPhone, notes }),
         createdAt: now,
         updatedAt: now,
       };
-      const a = await act(key, input.customerId, `Permohonan loan ${rec.bankName} (${formatRM(rec.appliedAmountSen, { decimals: false })}): ${APPLICATION_STATUS_LABELS[status]}`, now, 'note');
-      const plan = await planAdvance(key, input.customerId, status, now);
+      const a = act(input.customerId, `Permohonan loan ${rec.bankName} (${formatRM(rec.appliedAmountSen, { decimals: false })}): ${APPLICATION_STATUS_LABELS[status]}`, now, 'note');
+      const plan = await planAdvance(input.customerId, status, now);
       await database.transaction('rw', tables, async () => {
         await database.loanApplications.add(rec);
         await database.activities.add(a);
@@ -117,21 +113,24 @@ export function createApplicationRepo(database: MitsuDB = db) {
       return rec.id;
     },
 
-    async update(key: CryptoKey, id: ID, input: ApplicationInput): Promise<void> {
+    async update(id: ID, input: ApplicationInput): Promise<void> {
       const err = validateApplication(input);
       if (err) throw new Error(err);
       const { officerName, officerPhone, notes, customerId: _c, ...meta } = input;
       void _c;
+      const secure = cleanSecure({ officerName, officerPhone, notes });
       await database.loanApplications.update(id, {
         ...meta,
         bankName: input.bankName.trim(),
         refNo: input.refNo?.trim() || undefined,
-        enc: await encSecure(key, { officerName, officerPhone, notes }),
+        officerName: secure.officerName,
+        officerPhone: secure.officerPhone,
+        notes: secure.notes,
         updatedAt: Date.now(),
       });
     },
 
-    async changeStatus(key: CryptoKey, id: ID, change: StatusChange): Promise<void> {
+    async changeStatus(id: ID, change: StatusChange): Promise<void> {
       const app = await database.loanApplications.get(id);
       if (!app) throw new Error('Permohonan tidak dijumpai');
       if (app.status === change.status) return;
@@ -155,8 +154,8 @@ export function createApplicationRepo(database: MitsuDB = db) {
       }
       const summary = `Loan ${app.bankName}: ${APPLICATION_STATUS_LABELS[app.status]} → ${APPLICATION_STATUS_LABELS[change.status]}${
         change.approved ? ` (${formatRM(change.approved.amountSen, { decimals: false })} @ ${change.approved.ratePct}%)` : ''}${change.note?.trim() ? ` – ${change.note.trim()}` : ''}`;
-      const a = await act(key, app.customerId, summary, now);
-      const plan = await planAdvance(key, app.customerId, change.status, now);
+      const a = act(app.customerId, summary, now);
+      const plan = await planAdvance(app.customerId, change.status, now);
       await database.transaction('rw', tables, async () => {
         await database.loanApplications.update(id, patch);
         await database.activities.add(a);
@@ -172,10 +171,6 @@ export function createApplicationRepo(database: MitsuDB = db) {
         await patchDocuments(database, docs, ({ applicationId: _a, ...rest }) => { void _a; return rest; });
         await database.loanApplications.delete(id);
       });
-    },
-
-    async decryptSecure(key: CryptoKey, rec: LoanApplicationRecord): Promise<ApplicationSecure> {
-      return rec.enc ? decryptJSON<ApplicationSecure>(key, rec.enc) : {};
     },
   };
 }

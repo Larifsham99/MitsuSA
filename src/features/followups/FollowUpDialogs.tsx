@@ -3,7 +3,6 @@ import { FOLLOW_UP_TYPES, type FollowUp, type FollowUpType } from '@/core/db/typ
 import { fromDateInput, toDateInput } from '@/core/format';
 import { Button, Dialog, SelectField, TextAreaField, TextField, cn, useToast } from '@/components/ui';
 import { useCustomers } from '@/features/customers/hooks';
-import { useKey } from '@/features/security/VaultProvider';
 import { QUICK_PICKS, quickDate } from './dates';
 import { followUpRepo } from './followUpRepo';
 import { FOLLOW_UP_TYPE_LABELS } from './labels';
@@ -33,7 +32,6 @@ function DatePicker({ value, onChange, label }: { value: number | undefined; onC
 }
 
 export function NewFollowUpDialog({ open, onClose, customerId }: { open: boolean; onClose: () => void; customerId?: string }) {
-  const key = useKey();
   const toast = useToast();
   const { data: customers } = useCustomers();
   const [cid, setCid] = useState('');
@@ -53,7 +51,7 @@ export function NewFollowUpDialog({ open, onClose, customerId }: { open: boolean
     if (dueAt === undefined) return setError('Pilih tarikh');
     setSaving(true);
     try {
-      await followUpRepo.create(key, { customerId: cid, type, dueAt, note });
+      await followUpRepo.create({ customerId: cid, type, dueAt, note });
       toast.success('Follow-up dijadualkan');
       onClose();
     } catch (err) {
@@ -85,7 +83,6 @@ export function NewFollowUpDialog({ open, onClose, customerId }: { open: boolean
 }
 
 export function CompleteFollowUpDialog({ followUp, onClose }: { followUp: FollowUp | undefined; onClose: () => void }) {
-  const key = useKey();
   const toast = useToast();
   const [outcome, setOutcome] = useState('');
   const [scheduleNext, setScheduleNext] = useState(false);
@@ -103,7 +100,7 @@ export function CompleteFollowUpDialog({ followUp, onClose }: { followUp: Follow
     if (!followUp) return;
     setSaving(true);
     try {
-      await followUpRepo.complete(key, followUp.id, {
+      await followUpRepo.complete(followUp.id, {
         outcome,
         next: scheduleNext && nextDue !== undefined ? { type: nextType, dueAt: nextDue, note: nextNote } : undefined,
       });

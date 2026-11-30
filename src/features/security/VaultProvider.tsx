@@ -1,74 +1,78 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import * as vault from '@/core/security/vault';
-import { clearDecryptCache } from '@/core/db/decryptCache';
+/**
+ * App access state (name kept for history). Data is stored plainly since the "simple" update:
+ * - fresh install       → 'welcome'  (start new / get data from Google Drive / restore a backup)
+ * - old encrypted data  → 'convert'  (enter the old PIN one last time; data is converted)
+ * - optional PIN on     → 'locked' until the PIN is entered
+ * - otherwise           → 'unlocked'
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { db } from '@/core/db/db';
+import { convertDatabaseToPlain, isPlainFormat, markPlain, needsConversion } from '@/core/legacy/convert';
+import { isPinEnabled, setPin, verifyPin } from '@/core/security/pinLock';
+import { unlockForConversion, unlockForConversionWithRecovery } from '@/core/security/vault';
 
-export type VaultStatus = 'loading' | 'uninitialized' | 'locked' | 'unlocked';
+export type VaultStatus = 'loading' | 'welcome' | 'convert' | 'locked' | 'unlocked';
 
 interface VaultContextValue {
   status: VaultStatus;
-  key: CryptoKey | null;
-  setup: (pin: string) => Promise<string>;
+  pinEnabled: boolean;
+  /** Re-reads whether a PIN is set (after enabling/disabling in Settings). */
+  refreshPin: () => Promise<void>;
   unlock: (pin: string) => Promise<void>;
-  recover: (code: string, newPin: string) => Promise<void>;
   lock: () => void;
-  /** Call after recovery-code is acknowledged during setup. */
-  finishSetup: () => void;
-  pendingKey: boolean;
+  startFresh: () => Promise<void>;
+  convert: (secret: { pin?: string; recoveryCode?: string }, keepPinAsLock: boolean, onProgress?: (done: number, total: number) => void) => Promise<void>;
 }
 
 const VaultContext = createContext<VaultContextValue | null>(null);
 
+async function initialStatus(): Promise<{ status: VaultStatus; pinEnabled: boolean }> {
+  if (await needsConversion()) return { status: 'convert', pinEnabled: false };
+  const pinEnabled = await isPinEnabled();
+  if (!(await isPlainFormat())) {
+    // Never set up yet. A database that already holds data (e.g. restored) is simply marked plain.
+    const hasData = (await db.customers.count()) > 0 || (await db.vehicleModels.count()) > 0;
+    if (!hasData) return { status: 'welcome', pinEnabled };
+    await markPlain();
+  }
+  return { status: pinEnabled ? 'locked' : 'unlocked', pinEnabled };
+}
+
 export function VaultProvider({ children, autoLockMinutes }: { children: ReactNode; autoLockMinutes: number }) {
   const [status, setStatus] = useState<VaultStatus>('loading');
-  const [key, setKey] = useState<CryptoKey | null>(null);
-  const setupKey = useRef<CryptoKey | null>(null);
-  const [pendingKey, setPendingKey] = useState(false);
+  const [pinEnabled, setPinEnabled] = useState(false);
 
   useEffect(() => {
-    vault.isVaultInitialized().then(
-      (init) => setStatus(init ? 'locked' : 'uninitialized'),
-      () => setStatus('uninitialized'),
+    initialStatus().then(
+      (r) => { setStatus(r.status); setPinEnabled(r.pinEnabled); },
+      () => setStatus('unlocked'),
     );
   }, []);
 
-  const lock = useCallback(() => {
-    setKey(null);
-    clearDecryptCache();
-    setStatus((s) => (s === 'unlocked' ? 'locked' : s));
-  }, []);
-
-  const setup = useCallback(async (pin: string) => {
-    const { key: k, recoveryCode } = await vault.initializeVault(pin);
-    setupKey.current = k;
-    setPendingKey(true);
-    // Ask browser to keep our data (reduces eviction risk). Best-effort.
-    navigator.storage?.persist?.().catch(() => undefined);
-    return recoveryCode;
-  }, []);
-
-  const finishSetup = useCallback(() => {
-    if (!setupKey.current) return;
-    setKey(setupKey.current);
-    setupKey.current = null;
-    setPendingKey(false);
-    setStatus('unlocked');
-  }, []);
+  const refreshPin = useCallback(async () => setPinEnabled(await isPinEnabled()), []);
+  const lock = useCallback(() => setStatus((s) => (s === 'unlocked' && pinEnabled ? 'locked' : s)), [pinEnabled]);
 
   const unlock = useCallback(async (pin: string) => {
-    const k = await vault.unlockWithPin(pin);
-    setKey(k);
+    await verifyPin(pin);
     setStatus('unlocked');
   }, []);
 
-  const recover = useCallback(async (code: string, newPin: string) => {
-    const k = await vault.resetPinWithRecovery(code, newPin);
-    setKey(k);
+  const startFresh = useCallback(async () => {
+    await markPlain();
     setStatus('unlocked');
   }, []);
 
-  // Auto-lock after inactivity, and when the app has been hidden for the same duration.
+  const convert = useCallback<VaultContextValue['convert']>(async (secret, keepPinAsLock, onProgress) => {
+    const key = secret.pin ? await unlockForConversion(secret.pin) : await unlockForConversionWithRecovery(secret.recoveryCode ?? '');
+    await convertDatabaseToPlain(key, db, onProgress);
+    if (keepPinAsLock && secret.pin) await setPin(secret.pin);
+    setPinEnabled(await isPinEnabled());
+    setStatus('unlocked');
+  }, []);
+
+  // Auto-lock only applies when the optional PIN is on.
   useEffect(() => {
-    if (status !== 'unlocked') return;
+    if (status !== 'unlocked' || !pinEnabled) return;
     const limit = autoLockMinutes * 60_000;
     let last = Date.now();
     let hiddenAt: number | null = null;
@@ -90,13 +94,12 @@ export function VaultProvider({ children, autoLockMinutes }: { children: ReactNo
       document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
     };
-  }, [status, autoLockMinutes, lock]);
+  }, [status, pinEnabled, autoLockMinutes, lock]);
 
   const value = useMemo<VaultContextValue>(
-    () => ({ status, key, setup, unlock, recover, lock, finishSetup, pendingKey }),
-    [status, key, setup, unlock, recover, lock, finishSetup, pendingKey],
+    () => ({ status, pinEnabled, refreshPin, unlock, lock, startFresh, convert }),
+    [status, pinEnabled, refreshPin, unlock, lock, startFresh, convert],
   );
-
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;
 }
 
@@ -104,11 +107,4 @@ export function useVault(): VaultContextValue {
   const ctx = useContext(VaultContext);
   if (!ctx) throw new Error('useVault must be used inside VaultProvider');
   return ctx;
-}
-
-/** For screens behind the lock: the key is guaranteed. */
-export function useKey(): CryptoKey {
-  const { key } = useVault();
-  if (!key) throw new Error('Data dikunci');
-  return key;
 }

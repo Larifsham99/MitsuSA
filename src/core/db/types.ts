@@ -17,7 +17,7 @@ export const CUSTOMER_STATUSES = [
 ] as const;
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
-/** Sensitive fields — stored only inside the encrypted `enc` payload. */
+/** Personal fields (stored as normal fields since v6 — earlier versions encrypted them). */
 export interface CustomerSecure {
   name: string;
   phone: string; // normalised, e.g. 60123456789
@@ -46,12 +46,9 @@ export interface CustomerMeta {
 }
 
 /** What is persisted in IndexedDB. */
-export interface CustomerRecord extends CustomerMeta {
-  enc: string;
-}
+export type CustomerRecord = CustomerMeta & CustomerSecure;
 
-/** Decrypted, in-memory view. */
-export type Customer = CustomerMeta & CustomerSecure;
+export type Customer = CustomerRecord;
 
 // ───────────── Activities (timeline) ─────────────
 
@@ -62,13 +59,10 @@ export interface ActivityRecord {
   customerId: ID;
   type: ActivityType;
   at: Timestamp;
-  /** Encrypted summary text (may contain customer details). */
-  enc: string;
-}
-
-export interface Activity extends Omit<ActivityRecord, 'enc'> {
   summary: string;
 }
+
+export type Activity = ActivityRecord;
 
 // ───────────── Vehicle catalog ─────────────
 
@@ -195,13 +189,13 @@ export interface FollowUpRecord {
   status: FollowUpStatus;
   dueAt: Timestamp;
   completedAt?: Timestamp;
-  /** Encrypted FollowUpSecure. Absent for rows migrated from v2 (no key available during upgrade). */
-  enc?: string;
+  note?: string;
+  outcome?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 
-export type FollowUp = Omit<FollowUpRecord, 'enc'> & FollowUpSecure;
+export type FollowUp = FollowUpRecord;
 
 // ───────────── WhatsApp templates (v3) ─────────────
 
@@ -228,7 +222,6 @@ export interface ApplicationHistoryEntry {
   at: Timestamp;
 }
 
-/** Encrypted part: may contain officer names/phones and remarks about the customer. */
 export interface ApplicationSecure {
   officerName?: string;
   officerPhone?: string;
@@ -254,20 +247,17 @@ export interface LoanApplicationRecord {
   submittedAt?: Timestamp;
   decisionAt?: Timestamp;
   history: ApplicationHistoryEntry[];
-  enc?: string;
+  officerName?: string;
+  officerPhone?: string;
+  notes?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 
-export type LoanApplication = Omit<LoanApplicationRecord, 'enc'> & ApplicationSecure;
+export type LoanApplication = LoanApplicationRecord;
 
 // ───────────── Documents (v4) ─────────────
 
-/** Encrypted metadata (file names often contain the customer's name). */
-export interface DocumentSecure {
-  fileName: string;
-  note?: string;
-}
 
 export interface DocumentRecord {
   id: ID;
@@ -277,15 +267,16 @@ export interface DocumentRecord {
   /** Snapshot of the type label at upload time. */
   typeLabel: string;
   mime: string;
-  /** Plaintext size (bytes) after optional compression. */
+  /** File size in bytes (after optional compression). */
   size: number;
-  metaEnc: string;
-  /** iv (12 bytes) + AES-GCM ciphertext. */
+  fileName: string;
+  note?: string;
+  /** The file bytes. */
   data: ArrayBuffer;
   createdAt: Timestamp;
 }
 
-export type DocumentInfo = Omit<DocumentRecord, 'metaEnc' | 'data'> & DocumentSecure;
+export type DocumentInfo = Omit<DocumentRecord, 'data'>;
 
 // ───────────── Commissions (v5) ─────────────
 

@@ -37,7 +37,8 @@ src/
   components/ui/    Button, Card, Field, MoneyField, Dialog, ConfirmProvider, Toast, States…
   core/
     crypto/         Web Crypto: AES-GCM 256, PBKDF2-SHA256 (600k)
-    security/       vault.ts – PIN, kod pemulihan, lockout
+    security/       pinLock.ts – PIN pilihan; vault.ts – format lama (untuk penukaran)
+    legacy/         penukaran sekali sahaja daripada format berenkripsi lama
     db/             Dexie schema + migrations, types, decrypt cache
     finance/loan.ts SATU enjin pengiraan loan (flat HP, reducing, EIR, Rule of 78, reverse)
     money.ts        semua wang = integer SEN
@@ -73,8 +74,7 @@ src/
 ### Loan Tracker & dokumen (Fasa 4A)
 - Satu pelanggan boleh ada beberapa permohonan (pelbagai bank). Status: Draf → Dihantar → Tunggu dokumen → Lulus / Ditolak / Dibatalkan, dengan sejarah penuh dan bilangan hari menunggu (> 7 hari ditanda).
 - Status pelanggan dikemas kini **ke hadapan sahaja** secara automatik (Loan Dihantar, Loan Lulus); tidak pernah mengubah pelanggan Diserahkan / Tidak Jadi.
-- Butiran pegawai bank & catatan dienkrip.
-- **Dokumen**: gambar/PDF (maks 10 MB) – kandungan fail DAN nama fail dienkrip (AES-GCM). Gambar besar dimampatkan (maks 2000px). Pratonton, muat turun dan kongsi (Web Share) hanya selepas dinyahsulit dalam memori.
+- **Dokumen**: gambar/PDF (maks 10 MB). Gambar besar dimampatkan (maks 2000px). Pratonton, muat turun dan kongsi (Web Share).
 - Senarai semak dokumen & jenis dokumen boleh diubah di Tetapan.
 - ⚠️ Jangan guna Dexie `modify()`/`update()` pada jadual `documents` – ia merosakkan `ArrayBuffer` (ada ujian regresi). Guna `patchDocuments()`.
 - ⚠️ Jangan panggil Web Crypto di dalam transaksi Dexie – enkrip dahulu, kemudian tulis (jika tidak: `PrematureCommitError`).
@@ -84,25 +84,25 @@ src/
 - **Komisen**: satu jumlah lalai per unit (Tetapan). Rekod dicipta automatik bila pelanggan ditanda *Diserahkan* (sekali sahaja), boleh diubah jumlah setiap unit, ditanda *Diterima*. Ringkasan bulanan.
 - Ciri lanjutan (bonus sasaran, peratus, ikut model) sengaja belum dibina – tambah bila perlu.
 
-### Keselamatan
-- Envelope encryption: Data Encryption Key (DEK) rawak 256-bit mengenkrip medan sensitif pelanggan (nama, telefon, MyKad, e-mel, alamat, pekerjaan, pendapatan, nota) dan ringkasan aktiviti.
-- DEK hanya disimpan dalam bentuk *wrapped* – sekali dengan kunci daripada PIN, sekali dengan kunci daripada kod pemulihan. Tukar PIN tidak perlu enkripsi semula data.
-- Kunci sesi tidak boleh dieksport, hanya dalam memori; dipadam apabila app dikunci (manual / auto-lock / app tersembunyi).
-- Lockout berperingkat selepas 5 cubaan salah (30s → maks 15 minit).
-- **Lupa PIN DAN kod pemulihan = data tidak boleh dipulihkan** (reka bentuk enkripsi sebenar).
+### Keselamatan (mod ringkas)
+- Data disimpan **tanpa enkripsi** dalam peranti (IndexedDB) – tiada PIN wajib, tiada kod pemulihan.
+- **PIN pilihan** (kunci skrin sahaja, dimatikan secara lalai): hanya hash PBKDF2 PIN disimpan; percubaan salah dihadkan. Lupa PIN → sahkan dengan log masuk Google (jika sync aktif).
+- Sync Google Drive dilindungi oleh akaun Google (folder appDataFolder tersembunyi). Fail backup boleh dipulihkan tanpa kata laluan – simpan di tempat peribadi.
+- **Penukaran daripada versi berenkripsi lama**: masukkan PIN lama (atau kod pemulihan) sekali; semua rekod ditukar (boleh disambung semula jika terganggu). Kunci lama disimpan supaya fail sync/backup lama masih boleh dibaca dan dinaik taraf.
+- ⚠️ Pastikan telefon sendiri berkunci. Data peribadi pelanggan (IC, pendapatan, dokumen) tertakluk kepada PDPA.
 
 ### Backup & pulih (Fasa 5)
-- Fail `.mitsusa` (binari): pengepala tanpa data pelanggan + muatan AES-GCM + dokumen (sudah dienkrip). Tiada data boleh dibaca dalam fail.
-- **Restore memerlukan kod pemulihan** (160-bit). Pembalut kunci PIN sengaja TIDAK dimasukkan dalam fail (PIN 6 digit mudah diteka secara luar talian).
+- Fail `.mitsusa` (binari "MITSUSA2"): pengepala + data (gzip) + dokumen. Mengandungi maklumat peribadi pelanggan – simpan di tempat peribadi.
+- Restore tanpa kata laluan. Fail backup format lama ("MITSUSA1", berenkripsi) masih boleh dipulihkan dengan kod pemulihan lama dan ditukar automatik.
 - Backup versi schema lama dipulihkan pada versi asalnya, kemudian migration biasa dijalankan.
 - Fail diperiksa sepenuhnya (termasuk setiap dokumen) SEBELUM data sedia ada dipadam.
 - Peringatan di Dashboard jika tiada backup dalam 7 hari. Tarikh backup direkod hanya selepas fail benar-benar disimpan/dikongsi.
 
 ### Sync beberapa peranti (Google Drive)
 - Satu SA, beberapa peranti. Fail sync dalam **appDataFolder** Google Drive (folder tersembunyi; skop `drive.appdata` – app tidak nampak fail lain).
-- Kandungan dienkrip dengan kunci data yang sama (Google hanya nampak ciphertext). Dokumen disimpan sebagai fail berasingan supaya tidak dimuat naik semula setiap kali.
+- Dokumen disimpan sebagai fail berasingan supaya tidak dimuat naik semula setiap kali. Fail sync format lama (berenkripsi) dibaca dan dinaik taraf secara automatik.
 - **Penggabungan tiga hala** per rekod: setiap tulisan dicap `_m` oleh middleware Dexie; "base" tempatan (keadaan selepas sync terakhir) mengesan pemadaman tanpa tombstone. Suntingan terkini menang; suntingan menang ke atas pemadaman serentak.
-- Peranti baharu disediakan terus dari Drive dengan kod pemulihan. Fail Drive yang hilang tidak pernah menyebabkan data tempatan dipadam.
+- Peranti baharu: log masuk Google sahaja. Fail Drive yang hilang tidak pernah menyebabkan data tempatan dipadam.
 - Log masuk: Google Identity Services (tanpa pelayan). Token ~1 jam dalam memori sahaja; selepas itu satu ketikan untuk log masuk semula.
 - Persediaan: Google Cloud Console → enable Drive API → OAuth consent (External, test user) → OAuth client (Web, origin `https://larifsham99.github.io`) → tampal Client ID di Tetapan. Boleh juga ditetapkan semasa build dengan `VITE_GOOGLE_CLIENT_ID`.
 
@@ -121,7 +121,7 @@ Restore 0.9s · buka kunci + dashboard 0.9s · senarai pelanggan 1.4s · carian 
 3. **Pelanggan minta harga**: *Kira loan* dari profil pelanggan → *Simpan senario* → *Sebut harga PDF* atau *WhatsApp*.
 4. **Hantar loan**: *Mohon loan* → muat naik dokumen ikut senarai semak → kemas kini status bila bank beri keputusan.
 5. **Penyerahan**: tukar status ke *Diserahkan* → komisen direkod automatik.
-6. **Setiap minggu**: *Tetapan → Backup* dan simpan fail di Google Drive / e-mel. Simpan **kod pemulihan** di tempat berasingan.
+6. **Setiap minggu**: *Tetapan → Backup* dan simpan fail di Google Drive peribadi.
 
 ### Had diketahui
 - Carian dibuat dalam memori selepas nyahsulit (sesuai untuk ribuan rekod).

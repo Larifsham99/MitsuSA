@@ -6,7 +6,6 @@ import { formatDate, formatDateTime } from '@/core/format';
 import { formatRM } from '@/core/money';
 import { formatMyKad, formatMyPhone } from '@/core/validation';
 import { AnchorButton, Badge, Button, Card, CardHeader, EmptyState, ErrorState, LinkButton, LoadingState, PageHeader, SelectField, cn, useConfirm, useToast } from '@/components/ui';
-import { useKey } from '@/features/security/VaultProvider';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { ACTIVITY_LABELS, CUSTOMER_STATUS_LABELS } from './customerLabels';
 import { customerRepo } from './customerRepo';
@@ -50,7 +49,6 @@ export function CustomerDetailPage() {
   const { data: customer, loading, error } = useCustomer(id);
   const { data: activities } = useActivities(id);
   const catalog = useCatalog();
-  const key = useKey();
   const navigate = useNavigate();
   const confirm = useConfirm();
   const toast = useToast();
@@ -98,7 +96,7 @@ export function CustomerDetailPage() {
     if (!note.trim()) return;
     setSavingNote(true);
     await run(async () => {
-      await customerRepo.addNote(key, customer.id, noteType, note);
+      await customerRepo.addNote(customer.id, noteType, note);
       setNote('');
     }, 'Aktiviti direkod');
     setSavingNote(false);
@@ -142,7 +140,7 @@ export function CustomerDetailPage() {
           <SelectField
             label="Status jualan"
             value={customer.status}
-            onChange={(e) => run(() => customerRepo.setStatus(key, customer.id, e.target.value as CustomerStatus), 'Status dikemas kini')}
+            onChange={(e) => run(() => customerRepo.setStatus(customer.id, e.target.value as CustomerStatus), 'Status dikemas kini')}
           >
             {CUSTOMER_STATUSES.map((s) => <option key={s} value={s}>{CUSTOMER_STATUS_LABELS[s]}</option>)}
           </SelectField>

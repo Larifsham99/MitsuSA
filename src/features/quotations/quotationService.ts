@@ -1,4 +1,3 @@
-import { encryptString } from '@/core/crypto/crypto';
 import { db, newId, type MitsuDB } from '@/core/db/db';
 import type { LoanInput, LoanResult } from '@/core/finance/loan';
 import type { AppSettings } from '@/features/settings/settingsRepo';
@@ -18,7 +17,6 @@ export async function nextQuoteNumber(database: MitsuDB = db, now = Date.now()):
 }
 
 export interface GenerateArgs {
-  key: CryptoKey;
   settings: AppSettings;
   customer?: { id: string; name: string; phone?: string };
   vehicle?: { model?: string; variant?: string };
@@ -45,8 +43,7 @@ export async function generateQuotation(a: GenerateArgs, database: MitsuDB = db)
   const doc = buildQuotationPdf(jsPDF, data);
   const blob = doc.output('blob');
   if (a.customer) {
-    const enc = await encryptString(a.key, `Sebut harga ${quoteNo} dijana`);
-    await database.activities.add({ id: newId(), customerId: a.customer.id, type: 'note', at: now, enc });
+    await database.activities.add({ id: newId(), customerId: a.customer.id, type: 'note', at: now, summary: `Sebut harga ${quoteNo} dijana` });
   }
   return new File([blob], `Sebut-harga-${quoteNo}.pdf`, { type: 'application/pdf' });
 }

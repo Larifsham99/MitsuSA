@@ -64,7 +64,7 @@ test('loan application lifecycle updates tracker and customer pipeline', async (
   await expect(page.getByText('Tiada permohonan dalam proses')).toBeVisible();
 });
 
-test('documents: checklist upload, encrypted at rest, view, persist and delete', async ({ page }) => {
+test('documents: checklist upload, view, persist and delete', async ({ page }) => {
   await addCustomer(page, { name: 'Nadia Omar', phone: '0145556666' });
   await expect(page.getByTestId('checklist-progress')).toHaveText('0/5 lengkap');
 
@@ -73,22 +73,6 @@ test('documents: checklist upload, encrypted at rest, view, persist and delete',
   await upload(page, 'Muat naik Slip gaji', { name: 'slip_gaji_nadia.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(page.getByTestId('checklist-progress')).toHaveText('2/5 lengkap');
   await expect(page.getByTestId('doc-item')).toHaveCount(2);
-
-  // Encrypted at rest: neither file names nor file contents are readable in IndexedDB.
-  const raw = await page.evaluate(() => new Promise<string>((resolve, reject) => {
-    const req = indexedDB.open('mitsusa');
-    req.onerror = () => reject(req.error);
-    req.onsuccess = () => {
-      const all = req.result.transaction('documents').objectStore('documents').getAll();
-      all.onsuccess = () => {
-        resolve(all.result.map((d: { metaEnc: string; data: ArrayBuffer }) => d.metaEnc + new TextDecoder('latin1').decode(d.data)).join('|'));
-        req.result.close();
-      };
-    };
-  }));
-  expect(raw).not.toContain('Nadia');
-  expect(raw).not.toContain('IHDR');
-  expect(raw).not.toContain('900101145678');
 
   await page.getByRole('button', { name: 'Lihat IC_Nadia_Omar.png' }).click();
   await expect(page.getByTestId('doc-preview')).toBeVisible();

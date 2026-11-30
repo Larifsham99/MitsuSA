@@ -29,7 +29,7 @@ describe('migrations', () => {
     const v1 = new Dexie(name);
     v1.version(1).stores(SCHEMA_VERSIONS[1]!);
     await v1.open();
-    await v1.table('customers').add({ id: 'c1', status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, enc: 'v1.a.b' });
+    await v1.table('customers').add({ id: 'c1', status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1 });
     await v1.table('vehicleModels').add({ id: 'm1', name: 'Triton', segment: 'Pickup', active: true, sortOrder: 1, createdAt: 1, updatedAt: 1 });
     await v1.table('meta').put({ key: 'vault', value: { version: 1 } });
     v1.close();
@@ -37,7 +37,7 @@ describe('migrations', () => {
     const current = new MitsuDB(name);
     await current.open();
     expect(current.verno).toBe(CURRENT_SCHEMA_VERSION);
-    expect(await current.customers.get('c1')).toMatchObject({ enc: 'v1.a.b' });
+    expect(await current.customers.get('c1')).toMatchObject({ id: 'c1', status: 'lead' });
     expect(await current.vehicleModels.count()).toBe(1);
     expect(await current.meta.get('vault')).toBeDefined();
     expect(await current.banks.count()).toBe(0);
@@ -48,7 +48,7 @@ describe('migrations', () => {
     const old = new Dexie(name);
     for (const v of [1, 2, 3, 4]) old.version(v).stores(SCHEMA_VERSIONS[v]!);
     await old.open();
-    const c = { source: 'x', tags: [], createdAt: 1, updatedAt: 1, enc: 'v1.a.b' };
+    const c = { source: 'x', tags: [], createdAt: 1, updatedAt: 1 };
     await old.table('customers').bulkAdd([
       { ...c, id: 'd', status: 'delivered', statusChangedAt: new Date(2026, 9, 15).getTime() },
       { ...c, id: 'l', status: 'lead', statusChangedAt: 1 },
@@ -68,7 +68,7 @@ describe('migrations', () => {
     v2.version(1).stores(SCHEMA_VERSIONS[1]!);
     v2.version(2).stores(SCHEMA_VERSIONS[2]!);
     await v2.open();
-    const c = { status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, enc: 'v1.a.b' };
+    const c = { status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1 };
     await v2.table('customers').bulkAdd([{ ...c, id: 'a', nextFollowUpAt: 1000 }, { ...c, id: 'b' }]);
     v2.close();
 
@@ -77,7 +77,6 @@ describe('migrations', () => {
     const fus = await current.followUps.toArray();
     expect(fus).toHaveLength(1);
     expect(fus[0]).toMatchObject({ customerId: 'a', dueAt: 1000, status: 'pending', type: 'other' });
-    expect(fus[0]!.enc).toBeUndefined();
     expect((await current.customers.get('a'))?.nextFollowUpAt).toBe(1000);
   });
 });

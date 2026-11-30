@@ -9,7 +9,7 @@ test('guide: open from dashboard, follow a chapter link, track progress across r
 
   // First chapter opens automatically; its action buttons go to real screens.
   const setup = page.getByTestId('guide-chapter').filter({ hasText: 'Persediaan awal' });
-  await expect(setup.getByText('kod pemulihan')).toBeVisible();
+  await expect(setup.getByText('kunci skrin').first()).toBeVisible();
   await setup.getByLabel('Saya faham').click(); // chapter then collapses and the next one opens
   await expect(page.getByTestId('guide-progress')).toHaveText('8%');
 

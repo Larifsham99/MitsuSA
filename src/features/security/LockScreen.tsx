@@ -1,12 +1,16 @@
-import { Copy, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { CloudDownload, DatabaseBackup, KeyRound, Lock, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { LockedOutError, PIN_LENGTH, WrongSecretError, getLockout } from '@/core/security/vault';
-import { Button, cn } from '@/components/ui';
+import { PIN_LENGTH, PinLockedOutError, WrongPinError, getPinLockout } from '@/core/security/pinLock';
+import { LockedOutError, WrongSecretError } from '@/core/security/vault';
+import { Button, cn, useConfirm } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
+import { RestoreDialog } from '@/features/backup/RestoreDialog';
+import { useSettings } from '@/features/settings/useSettings';
+import { SetupFromDriveDialog } from '@/features/sync/SetupFromDriveDialog';
+import { db } from '@/core/db/db';
 import { PinField } from './PinField';
 import { useVault } from './VaultProvider';
-import { RestoreDialog } from '@/features/backup/RestoreDialog';
-import { SetupFromDriveDialog } from '@/features/sync/SetupFromDriveDialog';
+import { canResetPinWithGoogle, resetPinWithGoogle } from './forgotPin';
 
 function Shell({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: ReactNode }) {
   return (
@@ -23,28 +27,19 @@ function Shell({ children, title, subtitle }: { children: ReactNode; title: stri
   );
 }
 
-function describeError(e: unknown): string {
-  if (e instanceof WrongSecretError) {
-    return e.remainingBeforeLockout > 0
-      ? `Tidak betul. ${e.remainingBeforeLockout} cubaan lagi sebelum dikunci sementara.`
-      : 'Tidak betul. Akses dikunci sementara.';
-  }
-  if (e instanceof LockedOutError) return 'Terlalu banyak cubaan. Sila tunggu.';
+const ghost = 'text-white/85 hover:bg-white/10';
+
+function pinError(e: unknown): string {
+  if (e instanceof WrongPinError) return e.remaining > 0 ? `PIN tidak betul. ${e.remaining} cubaan lagi sebelum dikunci sementara.` : 'PIN tidak betul. Akses dikunci sementara.';
+  if (e instanceof WrongSecretError) return e.remainingBeforeLockout > 0 ? `Tidak betul. ${e.remainingBeforeLockout} cubaan lagi sebelum dikunci sementara.` : 'Tidak betul. Akses dikunci sementara.';
+  if (e instanceof PinLockedOutError || e instanceof LockedOutError) return 'Terlalu banyak cubaan. Sila tunggu.';
   return e instanceof Error ? e.message : 'Ralat tidak dijangka';
 }
 
-function useLockoutCountdown(trigger: number) {
+function useCountdown(trigger: number) {
   const [until, setUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    getLockout().then(
-      (s) => {
-        setNow(Date.now());
-        setUntil(s.lockedUntil);
-      },
-      () => undefined,
-    );
-  }, [trigger]);
+  useEffect(() => { getPinLockout().then((s) => { setNow(Date.now()); setUntil(s.until); }, () => undefined); }, [trigger]);
   useEffect(() => {
     if (until <= Date.now()) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -53,126 +48,105 @@ function useLockoutCountdown(trigger: number) {
   return until > now ? Math.ceil((until - now) / 1000) : 0;
 }
 
-// ─────────────── Setup ───────────────
+// ─────────────── First run ───────────────
 
-export function SetupScreen() {
-  const { setup, finishSetup } = useVault();
-  const [step, setStep] = useState<'pin' | 'confirm' | 'recovery'>('pin');
-  const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState('');
-  const [ack, setAck] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [restoring, setRestoring] = useState(false);
+export function WelcomeScreen() {
+  const { startFresh } = useVault();
   const [fromDrive, setFromDrive] = useState(false);
-
-  const doConfirm = async (v: string) => {
-    if (v !== pin) {
-      setError('PIN tidak sepadan. Sila cuba semula.');
-      setConfirmPin('');
-      return;
-    }
-    setBusy(true);
-    setError(undefined);
-    try {
-      setCode(await setup(pin));
-      setStep('recovery');
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (step === 'recovery') {
-    return (
-      <Shell title="Simpan Kod Pemulihan" subtitle="Kod ini satu-satunya cara untuk membuka data jika anda lupa PIN. Ia hanya dipaparkan sekali.">
-        <div className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/15">
-          <p data-testid="recovery-code" className="text-center font-mono text-[15px] leading-7 tracking-wider break-words select-all">{code}</p>
-          <Button
-            variant="secondary"
-            size="sm"
-            block
-            className="mt-3"
-            icon={<Copy className="size-4" />}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(code);
-                setCopied(true);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            {copied ? 'Disalin' : 'Salin kod'}
-          </Button>
-        </div>
-        <label className="mt-5 flex items-start gap-3 text-sm text-white/80">
-          <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-          Saya telah menyimpan kod ini di tempat selamat (bukan dalam telefon ini sahaja).
-        </label>
-        <Button className="mt-6" size="lg" block disabled={!ack} onClick={finishSetup}>Mula guna MitsuSA</Button>
-      </Shell>
-    );
-  }
-
+  const [restoring, setRestoring] = useState(false);
   return (
-    <Shell
-      title={step === 'pin' ? 'Selamat datang ke MitsuSA' : 'Sahkan PIN'}
-      subtitle={step === 'pin' ? `Cipta PIN ${PIN_LENGTH} digit. Data pelanggan akan dienkrip dengan PIN ini.` : 'Masukkan PIN sekali lagi.'}
-    >
-      <div className="space-y-6">
-        {step === 'pin' ? (
-          <PinField key="p1" label="PIN baharu" value={pin} onChange={(v) => { setPin(v); setError(undefined); }} onComplete={() => setStep('confirm')} autoFocus />
-        ) : (
-          <PinField key="p2" label="Sahkan PIN" value={confirmPin} onChange={(v) => { setConfirmPin(v); setError(undefined); }} onComplete={doConfirm} disabled={busy} invalid={!!error} autoFocus />
-        )}
-        <p className={cn('min-h-5 text-center text-sm', error ? 'text-brand-100' : 'text-white/50')} role={error ? 'alert' : undefined}>
-          {busy ? 'Menyediakan enkripsi…' : error ?? (step === 'pin' ? 'Elakkan PIN mudah seperti 123456.' : '')}
-        </p>
-        {step === 'confirm' && (
-          <Button variant="ghost" block className="text-white hover:bg-white/10" onClick={() => { setStep('pin'); setPin(''); setConfirmPin(''); setError(undefined); }}>
-            Tukar PIN
-          </Button>
-        )}
-        <div className="flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/60">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-          Semua data disimpan dalam peranti ini sahaja dan dienkrip (AES-256). Tiada data dihantar ke pelayan.
-        </div>
-        {step === 'pin' && (
-          <div className="space-y-1">
-            <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setFromDrive(true)}>
-              Peranti ke-2/3? Sediakan dari Google Drive
-            </Button>
-            <Button variant="ghost" block className="text-white/80 hover:bg-white/10" onClick={() => setRestoring(true)}>
-              Telefon baharu? Pulihkan daripada backup
-            </Button>
-          </div>
-        )}
+    <Shell title="Selamat datang ke MitsuSA" subtitle="Pembantu jualan peribadi anda. Semua data disimpan dalam peranti ini.">
+      <div className="space-y-2">
+        <Button size="lg" block icon={<Sparkles className="size-4" />} onClick={startFresh}>Mula guna MitsuSA</Button>
+        <Button variant="ghost" block className={ghost} icon={<CloudDownload className="size-4" />} onClick={() => setFromDrive(true)}>
+          Peranti ke-2/3? Ambil data dari Google Drive
+        </Button>
+        <Button variant="ghost" block className={ghost} icon={<DatabaseBackup className="size-4" />} onClick={() => setRestoring(true)}>
+          Pulihkan daripada fail backup
+        </Button>
       </div>
-      <RestoreDialog open={restoring} onClose={() => setRestoring(false)} />
       <SetupFromDriveDialog open={fromDrive} onClose={() => setFromDrive(false)} />
+      <RestoreDialog open={restoring} onClose={() => setRestoring(false)} />
     </Shell>
   );
 }
 
-// ─────────────── Unlock & recovery ───────────────
+// ─────────────── One-time conversion of old encrypted data ───────────────
+
+export function ConvertScreen() {
+  const { convert } = useVault();
+  const [mode, setMode] = useState<'pin' | 'recover'>('pin');
+  const [pin, setPinValue] = useState('');
+  const [code, setCode] = useState('');
+  const [keepPin, setKeepPin] = useState(false);
+  const [error, setError] = useState<string>();
+  const [progress, setProgress] = useState<{ done: number; total: number }>();
+  const pinRef = useRef<HTMLInputElement>(null);
+  const busy = !!progress;
+
+  const run = async (secret: { pin?: string; recoveryCode?: string }) => {
+    setError(undefined);
+    setProgress({ done: 0, total: 0 });
+    try {
+      await convert(secret, keepPin, (done, total) => setProgress({ done, total }));
+    } catch (e) {
+      setProgress(undefined);
+      setError(pinError(e));
+      setPinValue('');
+      setTimeout(() => pinRef.current?.focus(), 0);
+    }
+  };
+
+  return (
+    <Shell title="Kemas kini MitsuSA" subtitle="MitsuSA kini lebih mudah: tiada lagi PIN wajib dan kod pemulihan. Masukkan PIN anda kali terakhir untuk menukar data anda.">
+      {busy ? (
+        <div className="space-y-3 text-center" role="status">
+          <p className="text-sm text-white/80">Menukar data… jangan tutup app.</p>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 5}%` }} />
+          </div>
+          <p className="text-xs text-white/60">{progress.done} / {progress.total || '…'}</p>
+        </div>
+      ) : mode === 'pin' ? (
+        <div className="space-y-6">
+          <PinField ref={pinRef} label="PIN" value={pin} onChange={(v) => { setPinValue(v); setError(undefined); }} onComplete={(v) => run({ pin: v })} invalid={!!error} autoFocus />
+          <p className="min-h-5 text-center text-sm text-brand-100" role="alert">{error}</p>
+          <label className="flex items-start gap-3 text-sm text-white/80">
+            <input type="checkbox" className="mt-0.5 size-5 accent-brand-600" checked={keepPin} onChange={(e) => setKeepPin(e.target.checked)} />
+            Kekalkan PIN ini sebagai kunci skrin (pilihan – boleh ubah di Tetapan)
+          </label>
+          <Button variant="ghost" block className={ghost} icon={<KeyRound className="size-4" />} onClick={() => { setMode('recover'); setError(undefined); }}>Lupa PIN? Guna kod pemulihan</Button>
+        </div>
+      ) : (
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void run({ recoveryCode: code }); }}>
+          <label className="block space-y-1.5">
+            <span className="text-sm text-white/80">Kod pemulihan</span>
+            <textarea value={code} onChange={(e) => setCode(e.target.value)} rows={2} autoComplete="off" spellCheck={false} aria-label="Kod pemulihan"
+              className="block w-full rounded-xl bg-white/10 px-3 py-2.5 font-mono text-sm tracking-wider text-white ring-1 ring-white/20 placeholder:text-white/30 focus:ring-2 focus:ring-white/60 focus:outline-none" placeholder="XXXX-XXXX-XXXX-…" />
+          </label>
+          <p className="min-h-5 text-center text-sm text-brand-100" role="alert">{error}</p>
+          <Button type="submit" size="lg" block disabled={!code.trim()}>Tukar data</Button>
+          <Button variant="ghost" block className={ghost} onClick={() => { setMode('pin'); setError(undefined); }}>Kembali ke PIN</Button>
+        </form>
+      )}
+    </Shell>
+  );
+}
+
+// ─────────────── Optional PIN lock ───────────────
 
 export function UnlockScreen() {
-  const { unlock, recover } = useVault();
-  const [mode, setMode] = useState<'pin' | 'recover'>('pin');
-  const [pin, setPin] = useState('');
+  const { unlock } = useVault();
+  const settings = useSettings();
+  const confirm = useConfirm();
+  const [pin, setPinValue] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const wait = useLockoutCountdown(attempt);
+  const [canGoogle, setCanGoogle] = useState(false);
+  const wait = useCountdown(attempt);
   const pinRef = useRef<HTMLInputElement>(null);
-
-  const [code, setCode] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [newPin2, setNewPin2] = useState('');
+  useEffect(() => { canResetPinWithGoogle().then(setCanGoogle, () => undefined); }, []);
 
   const tryUnlock = async (v: string) => {
     setBusy(true);
@@ -180,8 +154,8 @@ export function UnlockScreen() {
     try {
       await unlock(v);
     } catch (e) {
-      setError(describeError(e));
-      setPin('');
+      setError(pinError(e));
+      setPinValue('');
       setAttempt((n) => n + 1);
       setTimeout(() => pinRef.current?.focus(), 0);
     } finally {
@@ -189,75 +163,41 @@ export function UnlockScreen() {
     }
   };
 
-  if (mode === 'recover') {
-    const mismatch = newPin2.length === PIN_LENGTH && newPin !== newPin2;
-    return (
-      <Shell title="Pulihkan Akses" subtitle="Masukkan kod pemulihan dan cipta PIN baharu.">
-        <form
-          className="space-y-5"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (newPin !== newPin2) return;
-            setBusy(true);
-            setError(undefined);
-            try {
-              await recover(code, newPin);
-            } catch (err) {
-              setError(err instanceof WrongSecretError ? 'Kod pemulihan tidak betul.' : describeError(err));
-              setAttempt((n) => n + 1);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <label className="block space-y-1.5">
-            <span className="text-sm text-white/80">Kod pemulihan</span>
-            <textarea
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              rows={2}
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              className="block w-full rounded-xl bg-white/10 px-3 py-2.5 font-mono text-sm tracking-wider text-white ring-1 ring-white/20 placeholder:text-white/30 focus:ring-2 focus:ring-white/60 focus:outline-none"
-              placeholder="XXXX-XXXX-XXXX-…"
-            />
-          </label>
-          <div className="space-y-3">
-            <p className="text-center text-sm text-white/80">PIN baharu</p>
-            <PinField label="PIN baharu" value={newPin} onChange={setNewPin} />
-            <p className="text-center text-sm text-white/80">Sahkan PIN baharu</p>
-            <PinField label="Sahkan PIN baharu" value={newPin2} onChange={setNewPin2} invalid={mismatch} />
-          </div>
-          <p className="min-h-5 text-center text-sm text-brand-100" role="alert">
-            {wait > 0 ? `Cuba lagi dalam ${wait} saat` : mismatch ? 'PIN tidak sepadan.' : error}
-          </p>
-          <Button type="submit" size="lg" block loading={busy} disabled={wait > 0 || !code.trim() || newPin.length !== PIN_LENGTH || newPin !== newPin2}>
-            Pulihkan & buka
-          </Button>
-          <Button variant="ghost" block className="text-white hover:bg-white/10" onClick={() => { setMode('pin'); setError(undefined); }}>
-            Kembali ke PIN
-          </Button>
-        </form>
-      </Shell>
-    );
-  }
+  const forgot = async () => {
+    setError(undefined);
+    if (canGoogle) {
+      try {
+        await resetPinWithGoogle(settings.sync.clientId);
+        window.location.reload();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Gagal');
+      }
+      return;
+    }
+    if (await confirm({
+      title: 'Padam data peranti ini?', tone: 'danger', confirmLabel: 'Padam & mula semula', requireText: 'PADAM',
+      message: 'Peranti ini tidak disambung ke Google Drive, jadi PIN tidak boleh diset semula. Anda boleh padam data peranti ini dan pulihkan daripada fail backup.',
+    })) {
+      db.close();
+      await indexedDB.deleteDatabase('mitsusa');
+      window.location.reload();
+    }
+  };
 
   return (
     <Shell title="MitsuSA dikunci" subtitle="Masukkan PIN untuk meneruskan.">
       <div className="space-y-6">
-        <PinField ref={pinRef} label="PIN" value={pin} onChange={(v) => { setPin(v); setError(undefined); }} onComplete={tryUnlock} disabled={busy || wait > 0} invalid={!!error} autoFocus />
-        <p className="min-h-5 text-center text-sm text-brand-100" role="alert">
-          {busy ? <span className="text-white/60">Membuka…</span> : wait > 0 ? `Cuba lagi dalam ${wait} saat` : error}
+        <PinField ref={pinRef} label="PIN" value={pin} onChange={(v) => { setPinValue(v); setError(undefined); }} onComplete={tryUnlock} disabled={busy || wait > 0} invalid={!!error} autoFocus />
+        <p className={cn('min-h-5 text-center text-sm', busy ? 'text-white/60' : 'text-brand-100')} role="alert">
+          {busy ? 'Membuka…' : wait > 0 ? `Cuba lagi dalam ${wait} saat` : error}
         </p>
-        <div className="flex justify-center gap-2 text-white/50">
-          <Lock className="size-4" />
-          <span className="text-xs">Data dienkrip pada peranti ini</span>
-        </div>
-        <Button variant="ghost" block className="text-white/80 hover:bg-white/10" icon={<KeyRound className="size-4" />} onClick={() => { setMode('recover'); setError(undefined); }}>
-          Lupa PIN?
+        <div className="flex justify-center gap-2 text-white/50"><Lock className="size-4" /><span className="text-xs">Kunci skrin pilihan – boleh dimatikan di Tetapan</span></div>
+        <Button variant="ghost" block className={ghost} icon={<KeyRound className="size-4" />} onClick={forgot}>
+          {canGoogle ? 'Lupa PIN? Sahkan dengan Google' : 'Lupa PIN?'}
         </Button>
       </div>
     </Shell>
   );
 }
+
+export { PIN_LENGTH };

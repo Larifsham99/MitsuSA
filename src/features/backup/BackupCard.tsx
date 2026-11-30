@@ -7,7 +7,6 @@ import { formatDateTime, relativeDay } from '@/core/format';
 import { Button, useToast } from '@/components/ui';
 import { formatBytes } from '@/features/documents/image';
 import { deliverFile } from '@/features/quotations/quotationService';
-import { useKey } from '@/features/security/VaultProvider';
 import { RestoreDialog } from './RestoreDialog';
 
 export const BACKUP_REMINDER_DAYS = 7;
@@ -17,13 +16,12 @@ export function useLastBackup(): number | null | undefined {
 }
 
 export function useBackupAction() {
-  const key = useKey();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
     try {
-      const { blob, header } = await createBackup(key, db, __APP_VERSION__);
+      const { blob, header } = await createBackup(db, __APP_VERSION__);
       const file = new File([blob], backupFileName(header.createdAt), { type: 'application/octet-stream' });
       await deliverFile(file, 'share');
       await markBackupDone(header.createdAt);
@@ -48,8 +46,8 @@ export function BackupSection() {
         Backup terakhir: <b className="text-navy-900" data-testid="last-backup">{last ? `${formatDateTime(last)} (${relativeDay(last)})` : 'Belum pernah'}</b>
       </p>
       <p className="text-xs text-slate-500">
-        Fail backup mengandungi SEMUA data termasuk dokumen, dienkrip sepenuhnya. Simpan di Google Drive / e-mel / komputer.
-        Untuk memulihkan, anda perlukan <b>kod pemulihan</b> (bukan PIN).
+        Fail backup mengandungi SEMUA data termasuk dokumen dan maklumat peribadi pelanggan. Simpan di tempat yang hanya anda boleh akses
+        (cth: Google Drive peribadi). Untuk memulihkan, pilih fail itu – tiada kata laluan diperlukan.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button icon={<DatabaseBackup className="size-4" />} loading={backup.busy} onClick={backup.run}>Buat backup sekarang</Button>

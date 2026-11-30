@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ConfirmProvider, LoadingState, ToastProvider } from '@/components/ui';
-import { SetupScreen, UnlockScreen } from '@/features/security/LockScreen';
+import { ConvertScreen, UnlockScreen, WelcomeScreen } from '@/features/security/LockScreen';
 import { VaultProvider, useVault } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { AppShell } from './AppShell';
@@ -29,9 +29,10 @@ const GuidePage = lazy(() => import('@/features/guide/GuidePage').then((m) => ({
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function Gate() {
-  const { status, pendingKey } = useVault();
+  const { status } = useVault();
   if (status === 'loading') return <div className="min-h-dvh bg-navy-900"><LoadingState /></div>;
-  if (status === 'uninitialized' || pendingKey) return <SetupScreen />;
+  if (status === 'welcome') return <WelcomeScreen />;
+  if (status === 'convert') return <ConvertScreen />;
   if (status === 'locked') return <UnlockScreen />;
   return (
     <SyncProvider>

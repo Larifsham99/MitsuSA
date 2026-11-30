@@ -4,7 +4,6 @@ import type { DocumentInfo, ID } from '@/core/db/types';
 import { formatDate } from '@/core/format';
 import { Button, Card, CardHeader, Dialog, EmptyState, SelectField, cn, useConfirm, useToast } from '@/components/ui';
 import { useDocuments } from '@/features/applications/hooks';
-import { useKey } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { checklistProgress, documentRepo } from './documentRepo';
 import { formatBytes, maybeCompressImage } from './image';
@@ -18,7 +17,6 @@ interface Props {
 }
 
 function DocumentViewer({ doc, onClose }: { doc: DocumentInfo | undefined; onClose: () => void }) {
-  const key = useKey();
   const toast = useToast();
   const [url, setUrl] = useState<string>();
   const [file, setFile] = useState<File>();
@@ -27,7 +25,7 @@ function DocumentViewer({ doc, onClose }: { doc: DocumentInfo | undefined; onClo
     if (!doc) return;
     let revoked = false;
     let objectUrl: string | undefined;
-    documentRepo.open(key, doc.id).then(
+    documentRepo.open(doc.id).then(
       (f) => {
         if (revoked) return;
         objectUrl = URL.createObjectURL(f);
@@ -38,12 +36,12 @@ function DocumentViewer({ doc, onClose }: { doc: DocumentInfo | undefined; onClo
     );
     return () => {
       revoked = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl); // never leave decrypted data lying around
+      if (objectUrl) URL.revokeObjectURL(objectUrl); // release the in-memory file URL
       setUrl(undefined);
       setFile(undefined);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc?.id, key]);
+  }, [doc?.id]);
 
   const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
 
@@ -58,7 +56,7 @@ function DocumentViewer({ doc, onClose }: { doc: DocumentInfo | undefined; onClo
         </>
       }>
       {!url ? (
-        <p className="py-10 text-center text-sm text-slate-500">Menyahsulit…</p>
+        <p className="py-10 text-center text-sm text-slate-500">Memuatkan…</p>
       ) : doc?.mime.startsWith('image/') ? (
         <img src={url} alt={doc.fileName} className="mx-auto max-h-[60dvh] rounded-xl object-contain" data-testid="doc-preview" />
       ) : (
@@ -73,7 +71,6 @@ function DocumentViewer({ doc, onClose }: { doc: DocumentInfo | undefined; onClo
 }
 
 export function DocumentsCard({ customerId, applicationId, checklistId, title = 'Dokumen' }: Props) {
-  const key = useKey();
   const toast = useToast();
   const confirm = useConfirm();
   const settings = useSettings();
@@ -104,7 +101,7 @@ export function DocumentsCard({ customerId, applicationId, checklistId, title = 
     for (const f of Array.from(files)) {
       try {
         const prepared = await maybeCompressImage(f);
-        await documentRepo.add(key, {
+        await documentRepo.add({
           customerId, applicationId, typeId, typeLabel: typeLabel.get(typeId) ?? 'Lain-lain',
           fileName: prepared.fileName, mime: prepared.mime, bytes: prepared.bytes,
         });
@@ -115,7 +112,7 @@ export function DocumentsCard({ customerId, applicationId, checklistId, title = 
     }
     setBusy(false);
     if (inputRef.current) inputRef.current.value = '';
-    if (ok) toast.success(`${ok} dokumen disimpan (dienkrip)`);
+    if (ok) toast.success(`${ok} dokumen disimpan`);
   };
 
   const docsOf = (typeId: string) => (docs ?? []).filter((d) => d.typeId === typeId);
@@ -140,7 +137,7 @@ export function DocumentsCard({ customerId, applicationId, checklistId, title = 
 
   return (
     <Card>
-      <CardHeader title={title} subtitle={docs ? `${docs.length} fail · ${formatBytes(totalSize)} · dienkrip` : undefined}
+      <CardHeader title={title} subtitle={docs ? `${docs.length} fail · ${formatBytes(totalSize)}` : undefined}
         action={<Button size="sm" variant="secondary" loading={busy} icon={<Upload className="size-4" />} onClick={() => pick('other')}>Muat naik</Button>} />
       <input ref={inputRef} type="file" accept="image/*,application/pdf" multiple className="hidden" data-testid="doc-input" onChange={(e) => onFiles(e.target.files)} />
       <div className="space-y-3 px-4 pb-4">
@@ -190,7 +187,7 @@ export function DocumentsCard({ customerId, applicationId, checklistId, title = 
           </div>
         )}
         {docs && docs.length === 0 && !checklist && <EmptyState icon={FileText} title="Tiada dokumen" className="py-6" />}
-        <p className="text-[11px] text-slate-400">Gambar besar dimampatkan secara automatik. Maks 10 MB setiap fail. Fail dienkrip dalam peranti ini.</p>
+        <p className="text-[11px] text-slate-400">Gambar besar dimampatkan secara automatik. Maks 10 MB setiap fail.</p>
       </div>
       <DocumentViewer doc={viewing} onClose={() => setViewing(undefined)} />
     </Card>

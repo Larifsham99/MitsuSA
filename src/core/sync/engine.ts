@@ -1,22 +1,26 @@
 /**
  * Multi-device sync through a dumb remote store (Google Drive appDataFolder in production).
  *
- * Remote layout:
- *   state file  = "MITSYNC1" | u32 headerLen | header JSON (plaintext: format, syncId, schemaVersion, recovery wrap)
- *                 | AES-GCM(DEK, gzip(JSON of all synced tables, document rows WITHOUT bytes))
- *   doc-<id>    = the document's bytes exactly as stored locally (already AES-GCM encrypted)
- * Google only ever sees ciphertext. All devices share the same data key (set up via recovery code).
+ * Remote layout (current, "MITSYNC2"):
+ *   state file = "MITSYNC2" | u32 headerLen | header JSON | gzip(JSON of all synced tables, document rows WITHOUT bytes)
+ *   doc-<id>   = the document's bytes
+ * Access is protected by the user's Google account (hidden app folder, drive.appdata scope).
+ *
+ * Old remote files ("MITSYNC1", encrypted) are still readable with the old data key that each device keeps after
+ * its one-time conversion (or the old recovery code on a new device); they are upgraded on the next upload.
  */
 import Dexie from 'dexie';
-import { decryptBytes, encryptBytes } from '../crypto/crypto';
+import { decryptBytes } from '../crypto/crypto';
 import { DB_NAME, SCHEMA_VERSIONS, db, newId, type MitsuDB } from '../db/db';
 import type { DocumentRecord } from '../db/types';
 import { gunzipIfNeeded, gzip } from '../backup/backup';
-import { LOCKOUT_META_KEY, VAULT_META_KEY, buildVaultRecord, getVault, unwrapRecoveryWrap, type VaultRecord } from '../security/vault';
+import { DATA_FORMAT_KEY, PLAIN_FORMAT, getLegacyKey, legacyRowToPlain, storeLegacyKey } from '../legacy/convert';
+import { unwrapRecoveryWrap, type VaultRecord } from '../security/vault';
 import { baseOf, mergeTable, type BaseTable, type Row } from './merge';
 import { SYNC_MARK, SYNC_TABLES, primaryKeyOf, type SyncTable } from './stamp';
 
-const MAGIC = 'MITSYNC1';
+const MAGIC = 'MITSYNC2';
+const MAGIC_V1 = 'MITSYNC1';
 export const SYNC_BASE_KEY = 'syncBase';
 export const LAST_SYNC_KEY = 'lastSyncAt';
 /** Device-local: whether this device syncs. */
@@ -36,18 +40,20 @@ export interface SyncTransport {
 }
 
 export class SyncConflictError extends Error { constructor() { super('Data jauh berubah semasa sync'); } }
+/** Drive holds old-format (encrypted) data that this device cannot read. */
 export class SyncKeyMismatchError extends Error {
-  constructor() { super('Data di Google Drive menggunakan kunci berbeza. Sediakan peranti ini daripada Google Drive (dengan kod pemulihan) terlebih dahulu.'); }
+  constructor() { super('Data di Google Drive dalam format lama daripada peranti lain dan tidak dapat dibaca pada peranti ini.'); }
 }
 export class SyncVersionError extends Error { constructor() { super('Data di Google Drive daripada versi MitsuSA yang lebih baharu. Kemas kini app dahulu.'); } }
 
 interface SyncHeader {
   format: 'mitsusa-sync';
-  version: 1;
+  version: 1 | 2;
   syncId: string;
   schemaVersion: number;
   updatedAt: number;
-  recovery: Pick<VaultRecord, 'iterations' | 'recoverySalt' | 'recoveryWrapped'>;
+  /** v1 (encrypted) files only. */
+  recovery?: Pick<VaultRecord, 'iterations' | 'recoverySalt' | 'recoveryWrapped'>;
 }
 interface SyncPayload { tables: Partial<Record<SyncTable, Row[]>>; quoteSeq?: { year: number; seq: number } }
 interface StoredBase { syncId: string; tables: Partial<Record<SyncTable, BaseTable>> }
@@ -67,9 +73,9 @@ const dec = new TextDecoder();
 
 function u32(n: number) { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; }
 
-export async function encodeState(key: CryptoKey, header: SyncHeader, payload: SyncPayload): Promise<ArrayBuffer> {
+export async function encodeState(header: SyncHeader, payload: SyncPayload): Promise<ArrayBuffer> {
   const h = enc.encode(JSON.stringify(header));
-  const body = new Uint8Array(await encryptBytes(key, await gzip(enc.encode(JSON.stringify(payload)))));
+  const body = await gzip(enc.encode(JSON.stringify(payload)));
   const out = new Uint8Array(8 + 4 + h.length + body.length);
   out.set(enc.encode(MAGIC), 0);
   out.set(u32(h.length), 8);
@@ -78,23 +84,30 @@ export async function encodeState(key: CryptoKey, header: SyncHeader, payload: S
   return out.buffer;
 }
 
-export function decodeHeader(bytes: ArrayBuffer): { header: SyncHeader; bodyStart: number } {
+export function decodeHeader(bytes: ArrayBuffer): { header: SyncHeader; bodyStart: number; legacy: boolean } {
   const b = new Uint8Array(bytes);
-  if (b.length < 12 || dec.decode(b.slice(0, 8)) !== MAGIC) throw new Error('Fail sync rosak');
+  const magic = b.length >= 12 ? dec.decode(b.slice(0, 8)) : '';
+  if (magic !== MAGIC && magic !== MAGIC_V1) throw new Error('Fail sync rosak');
   const len = new DataView(bytes).getUint32(8, true);
   const header = JSON.parse(dec.decode(b.slice(12, 12 + len))) as SyncHeader;
-  if (header.format !== 'mitsusa-sync' || header.version !== 1) throw new Error('Format sync tidak disokong');
-  return { header, bodyStart: 12 + len };
+  if (header.format !== 'mitsusa-sync') throw new Error('Format sync tidak disokong');
+  return { header, bodyStart: 12 + len, legacy: magic === MAGIC_V1 };
 }
 
-async function decodePayload(key: CryptoKey, bytes: ArrayBuffer, bodyStart: number): Promise<SyncPayload> {
-  let plain: ArrayBuffer;
-  try {
-    plain = await decryptBytes(key, new Uint8Array(bytes).slice(bodyStart).buffer);
-  } catch {
-    throw new SyncKeyMismatchError();
+/** Decodes the payload; old encrypted files need the old data key and are converted to plain rows. */
+async function decodePayload(bytes: ArrayBuffer, bodyStart: number, legacyKey: CryptoKey | null, legacy: boolean): Promise<SyncPayload> {
+  let body = new Uint8Array(bytes).slice(bodyStart);
+  if (legacy) {
+    if (!legacyKey) throw new SyncKeyMismatchError();
+    try { body = new Uint8Array(await decryptBytes(legacyKey, body.buffer)); } catch { throw new SyncKeyMismatchError(); }
   }
-  return JSON.parse(dec.decode(await gunzipIfNeeded(new Uint8Array(plain))));
+  const payload = JSON.parse(dec.decode(await gunzipIfNeeded(body))) as SyncPayload;
+  if (legacy) {
+    for (const t of Object.keys(payload.tables) as SyncTable[]) {
+      payload.tables[t] = await Promise.all((payload.tables[t] ?? []).map((r) => legacyRowToPlain(t, r, legacyKey!, { documentBytes: false }) as Promise<Row>));
+    }
+  }
+  return payload;
 }
 
 const keyOf = (table: string, row: Row) => String(row[primaryKeyOf(table)]);
@@ -112,15 +125,14 @@ async function readLocal(database: MitsuDB): Promise<Record<SyncTable, Map<strin
 }
 
 /** One sync round. Throws SyncConflictError if another device uploaded meanwhile (caller retries). */
-export async function syncOnce(key: CryptoKey, transport: SyncTransport, database: MitsuDB = db): Promise<SyncReport> {
-  const vault = await getVault(database);
-  if (!vault) throw new Error('Vault belum disediakan');
+export async function syncOnce(transport: SyncTransport, database: MitsuDB = db): Promise<SyncReport> {
   const remoteRaw = await transport.getState();
-  let remote: { header: SyncHeader; payload: SyncPayload; version: string } | null = null;
+  let remote: { header: SyncHeader; payload: SyncPayload; version: string; legacy: boolean } | null = null;
+  const legacyKey = await getLegacyKey(database);
   if (remoteRaw) {
-    const { header, bodyStart } = decodeHeader(remoteRaw.bytes);
+    const { header, bodyStart, legacy } = decodeHeader(remoteRaw.bytes);
     if (header.schemaVersion > database.verno) throw new SyncVersionError();
-    remote = { header, payload: await decodePayload(key, remoteRaw.bytes, bodyStart), version: remoteRaw.version };
+    remote = { header, payload: await decodePayload(remoteRaw.bytes, bodyStart, legacyKey, legacy), version: remoteRaw.version, legacy };
   }
 
   const stored = (await database.meta.get(SYNC_BASE_KEY))?.value as StoredBase | undefined;
@@ -130,7 +142,8 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
 
   const local = await readLocal(database);
   const merges = {} as Record<SyncTable, ReturnType<typeof mergeTable>>;
-  let remoteChanged = !remote;
+  // An old-format remote is always rewritten in the new format.
+  let remoteChanged = !remote || remote.legacy;
   for (const t of SYNC_TABLES) {
     const remoteRows = new Map((remote?.payload.tables[t] ?? []).map((r) => [keyOf(t, r), r]));
     merges[t] = mergeTable(local[t], remoteRows, base?.[t]);
@@ -152,9 +165,12 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
   for (const r of merges.documents.toPut) {
     const id = keyOf('documents', r);
     if (local.documents.has(id)) continue;
-    const bytes = remoteDocs.has(id) ? await transport.getDoc(id) : null;
+    let bytes = remoteDocs.has(id) ? await transport.getDoc(id) : null;
+    if (bytes && remote?.legacy) bytes = await decryptBytes(legacyKey!, bytes); // old encrypted document file
     if (bytes) downloads.set(id, bytes); else unavailable.add(id); // other device hasn't uploaded it yet
   }
+  // Old-format document files are encrypted: re-upload every document in the new format.
+  const remoteDocsUsable = remote?.legacy ? new Set<string>() : remoteDocs;
 
   // Apply locally in one transaction; skip rows the user changed while we were syncing.
   let pulled = 0;
@@ -205,7 +221,7 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
   // Upload document bytes first, so other devices can always fetch what the state references.
   let docsUp = 0;
   for (const [id] of merges.documents.merged) {
-    if (remoteDocs.has(id)) continue;
+    if (remoteDocsUsable.has(id)) continue;
     const row = await database.documents.get(id);
     if (row) { await transport.putDoc(id, row.data); docsUp++; }
   }
@@ -213,11 +229,8 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
   if (remoteChanged) {
     const tables: SyncPayload['tables'] = {};
     for (const t of SYNC_TABLES) tables[t] = [...merges[t].merged.values()];
-    const header: SyncHeader = {
-      format: 'mitsusa-sync', version: 1, syncId, schemaVersion: database.verno, updatedAt: Date.now(),
-      recovery: { iterations: vault.iterations, recoverySalt: vault.recoverySalt, recoveryWrapped: vault.recoveryWrapped },
-    };
-    await transport.putState(await encodeState(key, header, { tables, quoteSeq }), remote?.version ?? null);
+    const header: SyncHeader = { format: 'mitsusa-sync', version: 2, syncId, schemaVersion: database.verno, updatedAt: Date.now() };
+    await transport.putState(await encodeState(header, { tables, quoteSeq }), remote?.version ?? null);
   }
 
   // Remove document files nobody references any more (after the state no longer points at them).
@@ -240,44 +253,56 @@ export async function syncOnce(key: CryptoKey, transport: SyncTransport, databas
  * device's data as the new truth. Other devices must then be set up again from Drive with THIS device's
  * recovery code. Local data is never touched.
  */
-export async function replaceRemoteWithLocal(key: CryptoKey, transport: SyncTransport, database: MitsuDB = db): Promise<SyncReport> {
+export async function replaceRemoteWithLocal(transport: SyncTransport, database: MitsuDB = db): Promise<SyncReport> {
   await transport.deleteAll();
   await database.meta.delete(SYNC_BASE_KEY);
-  return syncOnce(key, transport, database);
+  return syncOnce(transport, database);
 }
 
 /** Sync with automatic retry when another device uploaded at the same moment. */
-export async function syncWithRetry(key: CryptoKey, transport: SyncTransport, database: MitsuDB = db, attempts = 3): Promise<SyncReport> {
+export async function syncWithRetry(transport: SyncTransport, database: MitsuDB = db, attempts = 3): Promise<SyncReport> {
   for (let i = 1; ; i++) {
     try {
-      return await syncOnce(key, transport, database);
+      return await syncOnce(transport, database);
     } catch (e) {
       if (!(e instanceof SyncConflictError) || i >= attempts) throw e;
     }
   }
 }
 
+/** Whether the data in Drive is in the old encrypted format (setting up a device then needs the old recovery code). */
+export async function remoteNeedsRecoveryCode(transport: SyncTransport): Promise<boolean | null> {
+  const raw = await transport.getState();
+  return raw ? decodeHeader(raw.bytes).legacy : null;
+}
+
 /**
  * Sets up THIS device from the data in Google Drive (new phone/tablet/laptop). Replaces local data.
- * Needs the recovery code (the data key is only stored wrapped by it).
+ * Only old-format (encrypted) Drive data needs the old recovery code.
  */
-export async function setupFromSync(transport: SyncTransport, recoveryCode: string, newPin: string, dbName = DB_NAME, extraMeta: { key: string; value: unknown }[] = []): Promise<{ customers: number }> {
+export async function setupFromSync(
+  transport: SyncTransport,
+  opts: { recoveryCode?: string } = {},
+  dbName = DB_NAME,
+  extraMeta: { key: string; value: unknown }[] = [],
+): Promise<{ customers: number }> {
   const raw = await transport.getState();
   if (!raw) throw new Error('Tiada data MitsuSA dalam Google Drive ini');
-  const { header, bodyStart } = decodeHeader(raw.bytes);
+  const { header, bodyStart, legacy } = decodeHeader(raw.bytes);
   if (header.schemaVersion > Math.max(...Object.keys(SCHEMA_VERSIONS).map(Number))) throw new SyncVersionError();
-  let dek: CryptoKey;
-  try { dek = await unwrapRecoveryWrap(header.recovery, recoveryCode); } catch { throw new Error('Kod pemulihan tidak sepadan dengan data di Google Drive'); }
-  const payload = await decodePayload(dek, raw.bytes, bodyStart);
-  const vault = await buildVaultRecord(dek, header.recovery, newPin);
+  let legacyKey: CryptoKey | null = null;
+  if (legacy) {
+    if (!opts.recoveryCode?.trim() || !header.recovery) throw new Error('Data di Google Drive dalam format lama – masukkan kod pemulihan lama');
+    try { legacyKey = await unwrapRecoveryWrap(header.recovery, opts.recoveryCode); } catch { throw new Error('Kod pemulihan tidak sepadan dengan data di Google Drive'); }
+  }
+  const payload = await decodePayload(raw.bytes, bodyStart, legacyKey, legacy);
 
   const docs: DocumentRecord[] = [];
   const remoteDocs = await transport.listDocs();
-  const missingDocs = new Set<string>();
   for (const d of (payload.tables.documents ?? []) as unknown as DocumentRecord[]) {
-    const bytes = remoteDocs.has(d.id) ? await transport.getDoc(d.id) : null;
-    if (!bytes) { missingDocs.add(d.id); continue; }
-    docs.push({ ...d, data: bytes });
+    let bytes = remoteDocs.has(d.id) ? await transport.getDoc(d.id) : null;
+    if (bytes && legacyKey) bytes = await decryptBytes(legacyKey, bytes);
+    if (bytes) docs.push({ ...d, data: bytes });
   }
 
   if (dbName === DB_NAME) db.close();
@@ -285,27 +310,34 @@ export async function setupFromSync(transport: SyncTransport, recoveryCode: stri
   const target = new Dexie(dbName); // raw Dexie: keeps the remote _m stamps exactly
   for (let v = 1; v <= header.schemaVersion; v++) target.version(v).stores(SCHEMA_VERSIONS[v]!);
   await target.open();
-  const base: StoredBase = { syncId: header.syncId, tables: {} };
+  // A legacy remote must be re-uploaded in the new format, so don't record a base for it.
+  const base: StoredBase = { syncId: legacy ? newId() : header.syncId, tables: {} };
   try {
     await target.transaction('rw', target.tables, async () => {
       for (const t of SYNC_TABLES) {
         if (!target.tables.some((x) => x.name === t)) continue;
         const rows = t === 'documents' ? docs : payload.tables[t] ?? [];
         if (rows.length) await target.table(t).bulkPut(rows);
-        base.tables[t] = baseOf(new Map((rows as Row[]).map((r) => [keyOf(t, r), r])));
+        if (!legacy) base.tables[t] = baseOf(new Map((rows as Row[]).map((r) => [keyOf(t, r), r])));
       }
       await target.table('meta').bulkPut([
-        { key: VAULT_META_KEY, value: vault },
-        { key: SYNC_BASE_KEY, value: base },
+        { key: DATA_FORMAT_KEY, value: PLAIN_FORMAT },
+        ...(legacy ? [] : [{ key: SYNC_BASE_KEY, value: base }]),
         { key: LAST_SYNC_KEY, value: Date.now() },
         { key: 'templatesSeeded', value: true },
         ...(payload.quoteSeq ? [{ key: QUOTE_SEQ_KEY, value: payload.quoteSeq }] : []),
         ...extraMeta,
       ]);
-      await target.table('meta').delete(LOCKOUT_META_KEY);
     });
   } finally {
     target.close();
+  }
+  if (legacyKey) {
+    // Keep the old key so this device can still read/upgrade the old Drive file on its next sync.
+    const reopened = new (await import('../db/db')).MitsuDB(dbName);
+    await reopened.open();
+    await storeLegacyKey(legacyKey, reopened);
+    reopened.close();
   }
   return { customers: payload.tables.customers?.length ?? 0 };
 }

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { generateDataKey } from '@/core/crypto/crypto';
 import { MitsuDB } from '@/core/db/db';
 import { createCustomerRepo } from '@/features/customers/customerRepo';
 import { currentPrice } from '@/features/vehicles/vehicleRepo';
@@ -50,11 +49,9 @@ describe('sample data', () => {
   });
 
   it('creates an encrypted, tagged demo customer with follow-up and an engine-computed scenario', async () => {
-    const key = await generateDataKey();
-    const id = await createDemoCustomer(key, database);
-    const c = await createCustomerRepo(database).get(key, id);
+    const id = await createDemoCustomer(database);
+    const c = await createCustomerRepo(database).get(id);
     expect(c).toMatchObject({ name: DEMO_CUSTOMER_NAME, tags: ['demo'], status: 'prospect' });
-    expect(JSON.stringify(await database.customers.get(id))).not.toContain('Demo');
     expect(await database.followUps.where('customerId').equals(id).count()).toBe(1);
     const s = (await database.loanScenarios.where('customerId').equals(id).toArray())[0]!;
     // 109,980 − 10% = 98,982 × 2.6% × 9 = 23,161.79 → 122,143.79 / 108 = 1,130.96

@@ -28,8 +28,8 @@ export function SyncSection() {
   return (
     <div className="space-y-4 text-sm">
       <p className="text-slate-600">
-        Guna MitsuSA pada beberapa peranti (cth: telefon, tablet, laptop) dengan data yang sama. Data disimpan <b>terenkrip</b> dalam folder
-        tersembunyi Google Drive anda – Google tidak boleh membacanya, dan MitsuSA tidak boleh melihat fail lain dalam Drive anda.
+        Guna MitsuSA pada beberapa peranti (cth: telefon, tablet, laptop) dengan data yang sama. Data disimpan dalam folder
+        tersembunyi khas MitsuSA dalam Google Drive anda, dilindungi oleh akaun Google anda. MitsuSA tidak boleh melihat fail lain dalam Drive anda.
       </p>
 
       <div className="flex items-center gap-2">
@@ -67,7 +67,7 @@ export function SyncSection() {
         )}
       </div>
       <p className="text-xs text-slate-500">
-        Peranti ke-2 / ke-3: pasang MitsuSA, kemudian pada skrin pertama pilih <b>"Sediakan dari Google Drive"</b> dan masukkan kod pemulihan.
+        Peranti ke-2 / ke-3: pasang MitsuSA, kemudian pada skrin pertama pilih <b>"Ambil data dari Google Drive"</b> dan log masuk dengan Gmail yang sama.
         Sync berlaku automatik bila ada perubahan dan bila app ditutup; selepas kira-kira 1 jam, ketik ikon awan di atas untuk log masuk semula.
       </p>
     </div>

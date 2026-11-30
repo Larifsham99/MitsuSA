@@ -8,6 +8,12 @@ export class FakeDrive {
   files = new Map<string, { id: string; name: string; version: number; data: Buffer }>();
   private seq = 0;
 
+  /** Puts a file into the fake appDataFolder (e.g. an old-format sync file). */
+  putFile(name: string, base64: string) {
+    const id = `f${++this.seq}`;
+    this.files.set(id, { id, name, version: 1, data: Buffer.from(base64, 'base64') });
+  }
+
   plaintext(): string {
     return [...this.files.values()].map((f) => f.data.toString('latin1')).join('|');
   }

@@ -25,7 +25,7 @@ describe('vehicleRepo', () => {
     const mId = await repo.createModel({ name: 'Xpander', segment: 'MPV', active: true });
     const vId = await repo.createVariant(variant(mId));
     await repo.addPrice({ variantId: vId, region: 'peninsular', otrPriceSen: 10_000_000, effectiveFrom: 1 });
-    await database.customers.add({ id: 'c1', status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, enc: 'v1.a.b', interestedModelId: mId, interestedVariantId: vId });
+    await database.customers.add({ id: 'c1', name: 'C', phone: '60123456789', status: 'lead', source: 'x', tags: [], createdAt: 1, updatedAt: 1, statusChangedAt: 1, interestedModelId: mId, interestedVariantId: vId });
     await repo.removeModel(mId);
     expect(await database.vehicleVariants.count()).toBe(0);
     expect(await database.vehiclePrices.count()).toBe(0);

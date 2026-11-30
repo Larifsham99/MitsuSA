@@ -38,7 +38,7 @@ const MOBILE_ITEMS: NavItem[] = [
 ];
 
 export function AppShell() {
-  const { lock } = useVault();
+  const { lock, pinEnabled } = useVault();
   const location = useLocation();
   useEffect(() => {
     templateRepo.ensureDefaults().catch(() => undefined);
@@ -66,9 +66,11 @@ export function AppShell() {
           ))}
         </nav>
         <div className="px-1 pb-1"><SyncIndicator withLabel /></div>
-        <button type="button" onClick={lock} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 hover:bg-white/5 hover:text-white">
-          <Lock className="size-5" /> Kunci aplikasi
-        </button>
+        {pinEnabled && (
+          <button type="button" onClick={lock} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/65 hover:bg-white/5 hover:text-white">
+            <Lock className="size-5" /> Kunci aplikasi
+          </button>
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -78,9 +80,11 @@ export function AppShell() {
             <Wordmark />
             <div className="flex items-center gap-1">
               <SyncIndicator />
-              <button type="button" onClick={lock} className="rounded-xl p-2 text-white/80 hover:bg-white/10" aria-label="Kunci aplikasi">
-                <Lock className="size-5" />
-              </button>
+              {pinEnabled && (
+                <button type="button" onClick={lock} className="rounded-xl p-2 text-white/80 hover:bg-white/10" aria-label="Kunci aplikasi">
+                  <Lock className="size-5" />
+                </button>
+              )}
             </div>
           </div>
         </header>

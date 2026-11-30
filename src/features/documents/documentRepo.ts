@@ -1,6 +1,5 @@
-import { decryptBytes, decryptJSON, encryptBytes, encryptJSON } from '@/core/crypto/crypto';
 import { db, newId, type MitsuDB } from '@/core/db/db';
-import type { DocumentRecord, DocumentSecure, ID } from '@/core/db/types';
+import type { DocumentRecord, ID } from '@/core/db/types';
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
@@ -34,7 +33,7 @@ export async function patchDocuments(database: MitsuDB, rows: DocumentRecord[], 
 
 export function createDocumentRepo(database: MitsuDB = db) {
   return {
-    async add(key: CryptoKey, u: DocumentUpload): Promise<ID> {
+    async add(u: DocumentUpload): Promise<ID> {
       const err = validateUpload(u);
       if (err) throw new Error(err);
       if (!(await database.customers.get(u.customerId))) throw new Error('Pelanggan tidak dijumpai');
@@ -46,20 +45,20 @@ export function createDocumentRepo(database: MitsuDB = db) {
         typeLabel: u.typeLabel,
         mime: u.mime,
         size: u.bytes.byteLength,
-        metaEnc: await encryptJSON<DocumentSecure>(key, { fileName: u.fileName.trim(), note: u.note?.trim() || undefined }),
-        data: await encryptBytes(key, u.bytes),
+        fileName: u.fileName.trim(),
+        ...(u.note?.trim() ? { note: u.note.trim() } : {}),
+        data: u.bytes,
         createdAt: Date.now(),
       };
       await database.documents.add(rec);
       return rec.id;
     },
 
-    /** Decrypts the file into a File object (for viewing, downloading or sharing). */
-    async open(key: CryptoKey, id: ID): Promise<File> {
+    /** The file as a File object (for viewing, downloading or sharing). */
+    async open(id: ID): Promise<File> {
       const rec = await database.documents.get(id);
       if (!rec) throw new Error('Dokumen tidak dijumpai');
-      const [meta, bytes] = await Promise.all([decryptJSON<DocumentSecure>(key, rec.metaEnc), decryptBytes(key, rec.data)]);
-      return new File([bytes], meta.fileName, { type: rec.mime });
+      return new File([rec.data], rec.fileName, { type: rec.mime });
     },
 
     async setType(id: ID, typeId: string, typeLabel: string) {

@@ -8,7 +8,6 @@ import { useBanks, useScenarios } from '@/features/banks/hooks';
 import { customerRepo } from '@/features/customers/customerRepo';
 import { followUpRepo } from '@/features/followups/followUpRepo';
 import { useTemplates } from '@/features/followups/hooks';
-import { useKey } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { TEMPLATE_CATEGORY_LABELS } from './labels';
@@ -31,7 +30,6 @@ interface Props {
 const BLANK = '__blank__';
 
 export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defaultCategory }: Props) {
-  const key = useKey();
   const toast = useToast();
   const settings = useSettings();
   const catalog = useCatalog();
@@ -94,9 +92,9 @@ export function WhatsAppComposer({ open, onClose, customer, loan, followUp, defa
   const onOpenWhatsApp = () => {
     // Fire-and-forget logging; the link itself navigates.
     if (customer) {
-      customerRepo.logActivity(key, customer.id, 'whatsapp', `WhatsApp: ${template?.name ?? 'mesej bebas'}`).catch(() => undefined);
+      customerRepo.logActivity(customer.id, 'whatsapp', `WhatsApp: ${template?.name ?? 'mesej bebas'}`).catch(() => undefined);
       if (followUp && followUp.status === 'pending' && markDone) {
-        followUpRepo.complete(key, followUp.id, { outcome: `WhatsApp dihantar (${template?.name ?? 'mesej bebas'})` }).catch(() => undefined);
+        followUpRepo.complete(followUp.id, { outcome: `WhatsApp dihantar (${template?.name ?? 'mesej bebas'})` }).catch(() => undefined);
       }
     }
     onClose();

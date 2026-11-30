@@ -100,7 +100,7 @@ export function CustomersPage() {
           <EmptyState
             icon={Users}
             title="Belum ada pelanggan"
-            description="Tambah lead pertama anda. Data disimpan dan dienkrip dalam peranti ini."
+            description="Tambah lead pertama anda. Data disimpan dalam peranti ini."
             action={<div className="flex flex-col items-center gap-2"><LinkButton to="/customers/new" icon={<Plus className="size-4" />}>Tambah pelanggan</LinkButton><DemoCustomerButton /></div>}
           />
         </Card>

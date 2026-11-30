@@ -34,7 +34,7 @@ const AUTO_SYNC_DELAY_MS = 20_000;
 const SYNCED = new Set<string>(SYNC_TABLES);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { key, status: vaultStatus } = useVault();
+  const { status: vaultStatus } = useVault();
   const settings = useSettings();
   const toast = useToast();
   const clientId = settings.sync.clientId;
@@ -53,7 +53,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setStatus((s) => (enabled ? (s === 'off' ? 'needs-signin' : s) : 'off')); }, [enabled]);
 
   const syncNow = useCallback(async (interactive = true): Promise<SyncReport | undefined> => {
-    if (!key || running.current) return undefined;
+    if (vaultStatus !== 'unlocked' || running.current) return undefined;
     if (mismatch && interactive) { setMismatchOpen(true); return undefined; }
     running.current = true;
     setStatus('syncing');
@@ -61,7 +61,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     try {
       await getAccessToken(clientId, interactive);
       const transport = new DriveTransport(() => getAccessToken(clientId, false));
-      const report = await syncWithRetry(key, transport);
+      const report = await syncWithRetry(transport);
       setStatus('idle');
       setMismatch(false);
       if (interactive) toast.success(report.pulled || report.pushed ? `Sync selesai${report.pulled ? ` · ${report.pulled} perubahan diterima` : ''}` : 'Sync selesai – tiada perubahan');
@@ -85,7 +85,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     } finally {
       running.current = false;
     }
-  }, [key, clientId, toast, mismatch]);
+  }, [vaultStatus, clientId, toast, mismatch]);
 
   // Auto-sync (never opens popups): shortly after local changes, and when the app goes to the background.
   useEffect(() => {
@@ -143,7 +143,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   return (
     <SyncContext.Provider value={value}>
       {children}
-      {vaultStatus === 'unlocked' && key && (
+      {vaultStatus === 'unlocked' && (
         <KeyMismatchDialog open={mismatchOpen} onClose={() => setMismatchOpen(false)} clientId={clientId}
           onResolved={() => { setMismatch(false); setStatus('idle'); setError(undefined); }} />
       )}

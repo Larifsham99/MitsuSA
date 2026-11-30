@@ -212,3 +212,15 @@ export async function buildVaultRecord(
 
 export const VAULT_META_KEY = VAULT_KEY;
 export const LOCKOUT_META_KEY = LOCKOUT_KEY;
+
+/** For the one-time conversion: returns an EXTRACTABLE data key from the PIN (rate-limited like unlock). */
+export async function unlockForConversion(pin: string, database: MitsuDB = db): Promise<CryptoKey> {
+  const vault = await requireVault(database);
+  return withAttemptGuard(database, () => unwrapWithPin(vault, pin, true));
+}
+
+/** For the one-time conversion when the PIN is forgotten: extractable data key from the recovery code. */
+export async function unlockForConversionWithRecovery(code: string, database: MitsuDB = db): Promise<CryptoKey> {
+  const vault = await requireVault(database);
+  return withAttemptGuard(database, () => unwrapWithRecovery(vault, code, true));
+}

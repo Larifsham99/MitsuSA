@@ -113,14 +113,14 @@ export const DEMO_CUSTOMER_NAME = 'Ahmad Demo bin Contoh';
  * with a call note, a follow-up tomorrow and a saved loan scenario (illustrative rate, not a bank offer).
  * Loads the sample catalog first if needed. Returns the customer id.
  */
-export async function createDemoCustomer(key: CryptoKey, database: MitsuDB = db): Promise<ID> {
+export async function createDemoCustomer(database: MitsuDB = db): Promise<ID> {
   await loadSampleCatalog(database);
   const model = (await database.vehicleModels.toArray()).find((m) => m.name.toLowerCase() === 'xpander')!;
   const variant = (await database.vehicleVariants.where('modelId').equals(model.id).toArray()).find((v) => v.name.toLowerCase() === 'plus');
   const priceRow = variant ? (await database.vehiclePrices.where('variantId').equals(variant.id).toArray()).sort((a, b) => b.effectiveFrom - a.effectiveFrom)[0] : undefined;
 
   const customers = createCustomerRepo(database);
-  const id = await customers.create(key, {
+  const id = await customers.create({
     name: DEMO_CUSTOMER_NAME,
     phone: '60100000000',
     status: 'prospect',
@@ -133,9 +133,9 @@ export async function createDemoCustomer(key: CryptoKey, database: MitsuDB = db)
     interestedVariantId: variant?.id,
     notes: 'PELANGGAN DEMO – rekod contoh untuk mencuba aplikasi. Boleh dipadam.',
   });
-  await customers.addNote(key, id, 'call', 'Berminat Xpander Plus untuk keluarga, minta anggaran ansuran 9 tahun.');
+  await customers.addNote(id, 'call', 'Berminat Xpander Plus untuk keluarga, minta anggaran ansuran 9 tahun.');
   const tomorrow = startOfDay(Date.now()) + 86_400_000 + 10 * 3_600_000;
-  await createFollowUpRepo(database).create(key, { customerId: id, type: 'call', dueAt: tomorrow, note: 'Hantar sebut harga & tanya bila boleh test drive' });
+  await createFollowUpRepo(database).create({ customerId: id, type: 'call', dueAt: tomorrow, note: 'Hantar sebut harga & tanya bila boleh test drive' });
   if (priceRow) {
     const price = priceRow.otrPriceSen;
     await createScenarioRepo(database).save(

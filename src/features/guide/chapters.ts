@@ -26,7 +26,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     icon: Settings,
     when: 'Hari pertama guna MitsuSA.',
     steps: [
-      'Simpan **kod pemulihan** yang dipaparkan semasa cipta PIN di tempat selamat (bukan dalam telefon ini sahaja). Tanpa kod ini, data tidak boleh dipulihkan jika lupa PIN atau tukar telefon.',
+      'Pastikan **telefon anda sendiri ada kunci skrin** (PIN / cap jari) – maklumat pelanggan disimpan dalam telefon. Jika mahu, hidupkan juga PIN MitsuSA di **Tetapan → Kunci PIN**.',
       'Buka **Tetapan → Profil Sales Advisor**: isi nama, no. telefon, pengedar dan cawangan, kemudian tekan "Simpan profil". Maklumat ini keluar dalam sebut harga PDF dan mesej WhatsApp.',
       'Di **Tetapan → Data contoh**, tekan "Muat katalog Xforce, Xpander & Triton". Semak harga di Katalog dan ubah jika senarai harga pengedar berbeza.',
       'Di **Lagi → Bank & kadar**, tambah bank yang anda biasa guna dan kadar faedah semasa (tekan "Bank", kemudian "Tambah kadar").',
@@ -46,7 +46,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
       'Pilih **Sumber lead** (cth: Walk-in, Facebook) – ini digunakan dalam Analitik untuk tahu sumber mana paling banyak jadi jualan.',
       'Pilih **Model diminati** dan **Varian** jika sudah tahu. Status biarkan "Lead".',
       'Isi pekerjaan & pendapatan jika ada – app akan kira nisbah ansuran berbanding pendapatan nanti.',
-      'Tekan "Simpan". Semua maklumat peribadi (nama, telefon, IC) dienkrip dalam telefon.',
+      'Tekan "Simpan". Maklumat disimpan dalam telefon anda.',
     ],
     tip: 'Tak sempat isi semua? Cukup nama + telefon dahulu. Lengkapkan kemudian dengan butang "Edit".',
     actions: [{ label: 'Tambah pelanggan', to: '/customers/new' }],
@@ -118,7 +118,7 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     steps: [
       'Dalam profil pelanggan, tekan "Mohon loan". Pilih senario (jumlah & tempoh diisi automatik), bank, dan senarai semak dokumen (cth: Makan gaji).',
       'Isi nama & telefon pegawai bank jika ada. Simpan sebagai "Dihantar" – status pelanggan bertukar ke "Loan Dihantar" secara automatik.',
-      'Di kad **Dokumen**, tekan "Muat naik" pada setiap jenis dokumen (MyKad, slip gaji, dll). Gambar besar dimampatkan dan semua fail dienkrip.',
+      'Di kad **Dokumen**, tekan "Muat naik" pada setiap jenis dokumen (MyKad, slip gaji, dll). Gambar besar dimampatkan secara automatik.',
       'Buka dokumen dan tekan "Kongsi" untuk hantar terus ke WhatsApp / e-mel pegawai bank.',
       'Hantar ke beberapa bank? Tekan "Mohon loan" sekali lagi untuk setiap bank.',
     ],
@@ -159,10 +159,10 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     when: 'Sekali seminggu (app akan ingatkan anda).',
     steps: [
       'Pergi ke **Tetapan → Backup & pulih** dan tekan "Buat backup sekarang". Simpan fail .mitsusa di Google Drive atau e-mel kepada diri sendiri.',
-      'Untuk pulihkan (telefon baharu): pada skrin pertama app tekan "Telefon baharu? Pulihkan daripada backup", pilih fail dan masukkan **kod pemulihan**.',
+      'Untuk pulihkan (telefon baharu): pada skrin pertama app tekan "Pulihkan daripada fail backup" dan pilih fail itu.',
       'Kemas kini harga di **Katalog** ("Kemas kini harga") dan kadar di **Bank & kadar** bila ada pekeliling baharu. Harga lama disimpan sebagai sejarah.',
     ],
-    tip: 'Fail backup dienkrip sepenuhnya – selamat disimpan di Google Drive. Tanpa kod pemulihan, ia tidak boleh dibuka.',
+    tip: 'Fail backup mengandungi maklumat peribadi pelanggan – simpan hanya di tempat yang anda sahaja boleh akses.',
     actions: [{ label: 'Backup sekarang', to: '/settings' }, { label: 'Katalog', to: '/vehicles' }],
   },
   {
@@ -172,11 +172,10 @@ export const GUIDE_CHAPTERS: GuideChapter[] = [
     when: 'Mahu data yang sama di lebih daripada satu peranti.',
     steps: [
       'Sekali sahaja: dapatkan **Google Client ID** percuma – ikut langkah dalam **Tetapan → Sync beberapa peranti**.',
-      'Pada peranti utama: tampal Client ID, tekan "Sambung Google Drive" dan log masuk Google. Data dihantar ke folder tersembunyi Google Drive anda dalam bentuk **terenkrip**.',
-      'Pada peranti ke-2 / ke-3: buka MitsuSA, pada skrin pertama tekan "Peranti ke-2/3? Sediakan dari Google Drive", log masuk Google, masukkan **kod pemulihan** dan cipta PIN untuk peranti itu.',
+      'Pada peranti utama: tampal Client ID, tekan "Sambung Google Drive" dan log masuk Google. Data dihantar ke folder tersembunyi MitsuSA dalam Google Drive anda.',
+      'Pada peranti ke-2 / ke-3: buka MitsuSA, pada skrin pertama tekan "Peranti ke-2/3? Ambil data dari Google Drive" dan log masuk dengan **Gmail yang sama**. Semua data akan dimuat turun.',
       'Selepas itu sync berlaku **automatik** bila ada perubahan dan bila app ditutup. Ikon awan di bahagian atas menunjukkan status – ketik untuk sync segera.',
       'Selepas kira-kira 1 jam, Google memerlukan log masuk semula: ikon awan bertanda kuning – ketik sekali sahaja.',
-      'Tersilap sediakan peranti dengan PIN baharu (bukan dari Google Drive)? App akan memaparkan skrin **"Data Google Drive dari peranti lain"** – pilih "Guna data dari Google Drive" (masukkan kod pemulihan peranti pertama) atau "Guna data peranti ini".',
     ],
     tip: 'Jika rekod yang sama diedit di dua peranti sebelum sempat sync, suntingan yang terkini disimpan. Jika satu peranti memadam dan satu lagi mengedit, suntingan dikekalkan supaya tiada kerja hilang.',
     actions: [{ label: 'Tetapan Sync', to: '/settings' }],

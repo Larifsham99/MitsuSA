@@ -1,37 +1,39 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { readBackupHeader, restoreBackup, WrongRecoveryCodeError, type BackupHeader } from '@/core/backup/backup';
+import { readBackupHeader, restoreBackup, type BackupHeader } from '@/core/backup/backup';
 import { formatDateTime } from '@/core/format';
-import { PIN_LENGTH, isValidPin } from '@/core/security/vault';
-import { Button, Dialog, TextAreaField, TextField, useConfirm } from '@/components/ui';
+import { Button, Dialog, TextAreaField, useConfirm } from '@/components/ui';
 import { formatBytes } from '@/features/documents/image';
 
-/** Restore from a .mitsusa file. Works both before setup (new phone) and from Settings (replaces data). */
+/** Restore from a .mitsusa file. Works on a new device (welcome screen) and from Settings (replaces data). */
 export function RestoreDialog({ open, onClose, replacing = false }: { open: boolean; onClose: () => void; replacing?: boolean }) {
   const confirm = useConfirm();
   const [file, setFile] = useState<File>();
   const [header, setHeader] = useState<BackupHeader>();
+  const [needsCode, setNeedsCode] = useState(false);
   const [code, setCode] = useState('');
-  const [pin, setPin] = useState('');
-  const [pin2, setPin2] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { if (open) { setFile(undefined); setHeader(undefined); setCode(''); setPin(''); setPin2(''); setError(undefined); } }, [open]);
+  useEffect(() => { if (open) { setFile(undefined); setHeader(undefined); setNeedsCode(false); setCode(''); setError(undefined); } }, [open]);
 
   const pick = async (f: File | undefined) => {
     setFile(f);
     setHeader(undefined);
     setError(undefined);
     if (!f) return;
-    try { setHeader((await readBackupHeader(f)).header); } catch (e) { setError(e instanceof Error ? e.message : 'Fail tidak sah'); }
+    try {
+      const r = await readBackupHeader(f);
+      setHeader(r.header);
+      setNeedsCode(r.needsRecoveryCode);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fail tidak sah');
+    }
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!file || !header) return setError('Pilih fail backup');
-    if (!code.trim()) return setError('Masukkan kod pemulihan');
-    if (!isValidPin(pin)) return setError(`PIN baharu mesti ${PIN_LENGTH} digit`);
-    if (pin !== pin2) return setError('PIN baharu tidak sepadan');
+    if (needsCode && !code.trim()) return setError('Fail backup lama ini memerlukan kod pemulihan');
     if (replacing && !(await confirm({
       title: 'Ganti semua data?', tone: 'danger', confirmLabel: 'Pulihkan', requireText: 'PULIH',
       message: 'Semua data dalam peranti ini akan DIGANTIKAN dengan isi backup. Data yang tiada dalam backup akan hilang.',
@@ -39,17 +41,15 @@ export function RestoreDialog({ open, onClose, replacing = false }: { open: bool
     setBusy(true);
     setError(undefined);
     try {
-      await restoreBackup(file, code, pin);
+      await restoreBackup(file, { recoveryCode: code });
       window.location.reload();
     } catch (err) {
-      setError(err instanceof WrongRecoveryCodeError ? err.message : err instanceof Error ? err.message : 'Pemulihan gagal');
+      setError(err instanceof Error ? err.message : 'Pemulihan gagal');
       setBusy(false);
     }
   };
 
-  const digits = (s: string) => s.replace(/\D/g, '').slice(0, PIN_LENGTH);
   const counts = header?.counts;
-
   return (
     <Dialog open={open} onClose={onClose} dismissable={!busy} title="Pulihkan daripada backup"
       footer={<><Button variant="secondary" onClick={onClose} disabled={busy}>Batal</Button><Button type="submit" form="restore-form" loading={busy}>Pulihkan</Button></>}>
@@ -65,11 +65,10 @@ export function RestoreDialog({ open, onClose, replacing = false }: { open: bool
             <p className="text-slate-600">{counts.customers ?? 0} pelanggan · {counts.documents ?? 0} dokumen · {counts.loanApplications ?? 0} permohonan · {formatBytes(file?.size ?? 0)}</p>
           </div>
         )}
-        <TextAreaField label="Kod pemulihan" rows={2} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-…" autoComplete="off" spellCheck={false} />
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="PIN baharu" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(digits(e.target.value))} />
-          <TextField label="Sahkan PIN baharu" type="password" inputMode="numeric" autoComplete="off" value={pin2} onChange={(e) => setPin2(digits(e.target.value))} />
-        </div>
+        {needsCode && (
+          <TextAreaField label="Kod pemulihan (backup format lama)" rows={2} value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-…" autoComplete="off" spellCheck={false}
+            hint="Backup yang dibuat sebelum kemas kini ini dikunci dengan kod pemulihan. Backup baharu tidak memerlukannya." />
+        )}
         {error && <p className="text-sm font-medium text-brand-700" role="alert">{error}</p>}
       </form>
     </Dialog>

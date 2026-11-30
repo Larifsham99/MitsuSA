@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CUSTOMER_STATUSES } from '@/core/db/types';
 import { Button, Card, ErrorState, LoadingState, MoneyField, PageHeader, SelectField, TextAreaField, TextField, useToast } from '@/components/ui';
-import { useKey } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { useCatalog } from '@/features/vehicles/hooks';
 import { customerRepo } from './customerRepo';
@@ -35,7 +34,6 @@ export function CustomerFormPage() {
   const { data: all } = useCustomers();
   const settings = useSettings();
   const catalog = useCatalog();
-  const key = useKey();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -84,11 +82,11 @@ export function CustomerFormPage() {
     try {
       const input = formToInput(values);
       if (isEdit) {
-        await customerRepo.update(key, id, input);
+        await customerRepo.update(id, input);
         toast.success('Pelanggan dikemas kini');
         navigate(`/customers/${id}`, { replace: true });
       } else {
-        const newId = await customerRepo.create(key, input);
+        const newId = await customerRepo.create(input);
         toast.success('Pelanggan ditambah');
         navigate(`/customers/${newId}`, { replace: true });
       }

@@ -14,7 +14,7 @@ import { BackupSection } from '@/features/backup/BackupCard';
 import { SyncSection } from '@/features/sync/SyncSection';
 import { DemoCustomerButton, LoadCatalogButton } from '@/features/demo/SampleDataButtons';
 import { SAMPLE_PRICE_NOTE } from '@/features/demo/sampleData';
-import { ChangePinDialog, RecoveryCodeDialog } from './SecurityDialogs';
+import { PinDialog, type PinAction } from './SecurityDialogs';
 import { AUTO_LOCK_OPTIONS, settingsRepo, type AppSettings, type ProfileSettings } from './settingsRepo';
 import { useSettings } from './useSettings';
 
@@ -53,14 +53,13 @@ function useStorageInfo() {
 
 export function SettingsPage() {
   const settings = useSettings();
-  const { lock } = useVault();
+  const { lock, pinEnabled } = useVault();
   const toast = useToast();
   const confirm = useConfirm();
   const [profile, setProfile] = useState<ProfileSettings>(settings.profile);
   const [profileError, setProfileError] = useState<string>();
   const [savingProfile, setSavingProfile] = useState(false);
-  const [pinOpen, setPinOpen] = useState(false);
-  const [recOpen, setRecOpen] = useState(false);
+  const [pinAction, setPinAction] = useState<PinAction>();
   const { info, refresh } = useStorageInfo();
 
   useEffect(() => setProfile(settings.profile), [settings.profile]);
@@ -90,7 +89,7 @@ export function SettingsPage() {
   const resetAll = async () => {
     const ok = await confirm({
       title: 'Padam SEMUA data?',
-      message: 'Semua pelanggan, katalog, tetapan dan PIN akan dipadam daripada peranti ini. Tindakan ini tidak boleh dibatalkan.',
+      message: 'Semua pelanggan, katalog, dokumen dan tetapan akan dipadam daripada peranti ini. Tindakan ini tidak boleh dibatalkan.',
       confirmLabel: 'Padam semua',
       tone: 'danger',
       requireText: 'PADAM',
@@ -167,18 +166,34 @@ export function SettingsPage() {
           onTypes={(v) => save('documentTypes', v)} onChecklists={(v) => save('documentChecklists', v)} />
       </Section>
 
-      <Section title="Keselamatan" icon={<Lock className="size-4" />} description="Data pelanggan dienkrip AES-256 dengan kunci yang dilindungi PIN">
-        <div className="space-y-4">
-          <div className="max-w-xs">
-            <SelectField label="Kunci automatik selepas tidak aktif" value={settings.security.autoLockMinutes} onChange={(e) => save('security', { ...settings.security, autoLockMinutes: Number(e.target.value) })}>
-              {AUTO_LOCK_OPTIONS.map((m) => <option key={m} value={m}>{m} minit</option>)}
-            </SelectField>
+      <Section title="Kunci PIN (pilihan)" icon={<Lock className="size-4" />} description="Halang orang lain membuka app pada telefon ini">
+        <div className="space-y-4 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-600">Status:</span>
+            {pinEnabled ? <Badge tone="green">Aktif</Badge> : <Badge>Tidak aktif</Badge>}
           </div>
+          {pinEnabled && (
+            <div className="max-w-xs">
+              <SelectField label="Kunci automatik selepas tidak aktif" value={settings.security.autoLockMinutes} onChange={(e) => save('security', { ...settings.security, autoLockMinutes: Number(e.target.value) })}>
+                {AUTO_LOCK_OPTIONS.map((m) => <option key={m} value={m}>{m} minit</option>)}
+              </SelectField>
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => setPinOpen(true)}>Tukar PIN</Button>
-            <Button variant="secondary" icon={<ShieldCheck className="size-4" />} onClick={() => setRecOpen(true)}>Jana kod pemulihan baharu</Button>
-            <Button variant="navy" icon={<Lock className="size-4" />} onClick={lock}>Kunci sekarang</Button>
+            {pinEnabled ? (
+              <>
+                <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => setPinAction('change')}>Tukar PIN</Button>
+                <Button variant="secondary" onClick={() => setPinAction('disable')}>Matikan PIN</Button>
+                <Button variant="navy" icon={<Lock className="size-4" />} onClick={lock}>Kunci sekarang</Button>
+              </>
+            ) : (
+              <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => setPinAction('enable')}>Hidupkan PIN</Button>
+            )}
           </div>
+          <p className="text-xs text-slate-500">
+            Data disimpan dalam peranti ini dan (jika disambung) dalam Google Drive anda. Pastikan telefon sendiri ada kunci skrin.
+            Lupa PIN? Jika sync Google Drive aktif, sahkan dengan log masuk Google untuk set semula.
+          </p>
         </div>
       </Section>
 
@@ -232,8 +247,7 @@ export function SettingsPage() {
         <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={resetAll}>Padam semua data</Button>
       </Section>
 
-      <ChangePinDialog open={pinOpen} onClose={() => setPinOpen(false)} />
-      <RecoveryCodeDialog open={recOpen} onClose={() => setRecOpen(false)} />
+      <PinDialog action={pinAction} onClose={() => setPinAction(undefined)} />
 
       <p className="pb-4 text-center text-xs text-slate-400">MitsuSA v{__APP_VERSION__} · Schema v{CURRENT_SCHEMA_VERSION}</p>
     </div>

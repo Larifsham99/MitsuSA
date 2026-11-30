@@ -7,7 +7,6 @@ import { Button, Dialog, MoneyField, PercentField, SelectField, TextAreaField, T
 import { useBanks, useScenarios } from '@/features/banks/hooks';
 import { useCustomers } from '@/features/customers/hooks';
 import { TENURE_OPTIONS } from '@/features/loan/LoanInputs';
-import { useKey } from '@/features/security/VaultProvider';
 import { useSettings } from '@/features/settings/useSettings';
 import { applicationRepo } from './applicationRepo';
 import { APPLICATION_STATUS_LABELS } from './labels';
@@ -15,7 +14,6 @@ import { APPLICATION_STATUS_LABELS } from './labels';
 const OTHER = '__other__';
 
 export function ApplicationDialog({ open, onClose, customerId, application }: { open: boolean; onClose: () => void; customerId?: string; application?: LoanApplication }) {
-  const key = useKey();
   const toast = useToast();
   const navigate = useNavigate();
   const settings = useSettings();
@@ -81,11 +79,11 @@ export function ApplicationDialog({ open, onClose, customerId, application }: { 
     setSaving(true);
     try {
       if (application) {
-        await applicationRepo.update(key, application.id, input);
+        await applicationRepo.update(application.id, input);
         toast.success('Permohonan dikemas kini');
         onClose();
       } else {
-        const id = await applicationRepo.create(key, input, initial);
+        const id = await applicationRepo.create(input, initial);
         toast.success('Permohonan direkod');
         onClose();
         navigate(`/applications/${id}`);
@@ -150,7 +148,6 @@ export function ApplicationDialog({ open, onClose, customerId, application }: { 
 }
 
 export function StatusDialog({ application, target, onClose }: { application: LoanApplication | undefined; target: ApplicationStatus | undefined; onClose: () => void }) {
-  const key = useKey();
   const toast = useToast();
   const [amount, setAmount] = useState<number | undefined>();
   const [rate, setRate] = useState<number | undefined>();
@@ -177,7 +174,7 @@ export function StatusDialog({ application, target, onClose }: { application: Lo
     if (target === 'approved' && (!amount || !rate)) return setError('Masukkan jumlah dan kadar yang diluluskan');
     setSaving(true);
     try {
-      await applicationRepo.changeStatus(key, application.id, {
+      await applicationRepo.changeStatus(application.id, {
         status: target, note,
         approved: target === 'approved' ? { amountSen: amount!, ratePct: rate!, rateType, tenureMonths: tenure } : undefined,
       });
